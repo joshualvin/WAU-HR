@@ -96,3 +96,26 @@ function trip_people($trips)
     foreach ($out as &$x) { $x['drive'] = isset($x['drive']) ? array_values($x['drive']) : []; $x['alone'] = isset($x['alone']) ? $x['alone'] : []; }
     return $out;
 }
+
+/**
+ * Check a WAU ERP user name and password (its api/app_login.php, the same accounts, password rules and lock-out as the ERP).
+ * Returns [true, ERP display name] or [false, message]. The session the ERP opens for this check is thrown away.
+ */
+function erp_check_login($login, $password)
+{
+    global $CONFIG;
+    $url = rtrim(!empty($CONFIG['erp_url']) ? $CONFIG['erp_url'] : 'http://127.0.0.1/wau-erp', '/') . '/api/app_login.php';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['login' => $login, 'password' => $password]),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'], CURLOPT_USERAGENT => 'WAU-HR portal (WAUERPApp)',
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 20]);
+    $res = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $j = json_decode((string)$res, true);
+    if ($res === false) return [false, 'WAU ERP tidak bisa dihubungi. Coba lagi nanti.'];
+    if ($http === 200 && isset($j['user']['login'])) return [true, isset($j['user']['name']) ? $j['user']['name'] : $login];
+    if ($http === 429) return [false, 'Terlalu banyak password salah. Tunggu 15 menit lalu coba lagi.'];
+    if ($http === 401 || $http === 400) return [false, 'User atau password WAU ERP salah.'];
+    return [false, 'WAU ERP menolak masuk (HTTP ' . $http . ').'];
+}

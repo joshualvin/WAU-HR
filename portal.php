@@ -21,7 +21,22 @@ if ($page === 'logout') {
 }
 if (!current_emp()) {
     ensure_web_tables();
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('erp_login') !== '') {   // WAU ERP account
+        check_csrf();
+        require_once __DIR__ . '/inc/erp.php';
+        $login = trim(mb_substr(post('erp_login'), 0, 40));
+        list($ok, $msg) = erp_check_login($login, isset($_POST['erp_password']) ? (string)$_POST['erp_password'] : '');
+        if ($ok) {
+            $row = q('SELECT p.pegawai_id, p.pegawai_nama, p.pegawai_pin FROM web_emp_erp e JOIN pegawai p ON p.pegawai_id = e.pegawai_id WHERE e.erp_login = ? AND p.pegawai_status = 1', [$login])->fetch();
+            if ($row) {
+                session_regenerate_id(true);
+                $_SESSION['emp'] = ['id' => (int)$row['pegawai_id'], 'name' => $row['pegawai_nama'], 'pin' => $row['pegawai_pin']];
+                audit('portal_login', $row['pegawai_nama'] . ' (WAU ERP ' . $login . ')');
+                redirect('portal.php');
+            }
+            $error = 'Akun WAU ERP ini belum dihubungkan dengan data karyawan. Minta HR menghubungkannya.';
+        } else $error = $msg;
+    } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
         check_csrf();
         $row = q('SELECT w.password_hash, p.pegawai_id, p.pegawai_nama, p.pegawai_pin FROM pegawai p JOIN web_emp w ON w.pegawai_id = p.pegawai_id
                   WHERE p.pegawai_pin = ? AND p.pegawai_status = 1', [post('pin')])->fetch();
@@ -38,14 +53,21 @@ if (!current_emp()) {
     <div class="p-login">
       <div class="p-card">
         <h1>Portal Pegawai</h1>
-        <p class="muted">Masuk dengan PIN absensi dan kode login dari HR.</p>
+        <p class="muted">Masuk dengan akun WAU ERP Anda.</p>
         <?php if ($error): ?><div class="p-alert err"><?= h($error) ?></div><?php endif; ?>
         <form method="post" class="p-form">
           <?= csrf_field() ?>
-          <label>PIN <input name="pin" inputmode="numeric" required autofocus value="<?= h(post('pin')) ?>"></label>
-          <label>Kode login <input type="password" name="code" required autocomplete="current-password"></label>
+          <label>User WAU ERP <input name="erp_login" required autofocus autocomplete="username" value="<?= h(post('erp_login')) ?>"></label>
+          <label>Password <input type="password" name="erp_password" required autocomplete="current-password"></label>
           <button class="p-btn primary">Masuk</button>
         </form>
+        <details style="margin-top:14px"><summary class="muted">Belum punya akun WAU ERP? Masuk dengan PIN dan kode dari HR</summary>
+        <form method="post" class="p-form" style="margin-top:10px">
+          <?= csrf_field() ?>
+          <label>PIN <input name="pin" inputmode="numeric" required value="<?= h(post('pin')) ?>"></label>
+          <label>Kode login <input type="password" name="code" required autocomplete="one-time-code"></label>
+          <button class="p-btn">Masuk dengan PIN</button>
+        </form></details>
       </div>
     </div>
     <?php

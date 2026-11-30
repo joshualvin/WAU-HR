@@ -65,6 +65,12 @@ function ensure_web_tables()
         created_at DATETIME NULL,
         last_login DATETIME NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+    // Portal sign-in with a WAU ERP account: which ERP user name belongs to which employee
+    db()->exec("CREATE TABLE IF NOT EXISTS web_emp_erp (
+        pegawai_id INT NOT NULL PRIMARY KEY,
+        erp_login VARCHAR(40) NOT NULL,
+        UNIQUE KEY erp_login (erp_login)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
 }
 
 // ---------- output helpers ----------

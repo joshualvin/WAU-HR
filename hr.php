@@ -120,6 +120,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'doc_delete' && $me['role'] === 'admin') {
         $d = q('SELECT * FROM web_emp_doc WHERE id = ?', [(int)post('id')])->fetch();
         if ($d) { @unlink(DOC_DIR . '/' . basename($d['file'])); q('DELETE FROM web_emp_doc WHERE id = ?', [$d['id']]); audit('doc_delete', $d['pegawai_id'] . ' ' . $d['kind']); flash('Dokumen dihapus.'); }
+    } elseif ($action === 'erp_login' && $me['role'] === 'admin') {   // WAU ERP user name the employee signs in to the portal with
+        $emp = employee(post('pegawai_id'));
+        $login = trim(mb_substr(post('erp_login'), 0, 40));
+        if ($emp && $login === '') { q('DELETE FROM web_emp_erp WHERE pegawai_id = ?', [$emp['pegawai_id']]); flash('Akun WAU ERP dilepas.'); }
+        elseif ($emp) {
+            $other = q('SELECT p.pegawai_nama FROM web_emp_erp e JOIN pegawai p ON p.pegawai_id = e.pegawai_id WHERE e.erp_login = ? AND e.pegawai_id <> ?', [$login, $emp['pegawai_id']])->fetchColumn();
+            if ($other) flash("Akun WAU ERP $login sudah dipakai $other.", 'err');
+            else { q('REPLACE INTO web_emp_erp (pegawai_id, erp_login) VALUES (?, ?)', [$emp['pegawai_id'], $login]); audit('portal_erp_login', $emp['pegawai_nama'] . ' = ' . $login); flash("{$emp['pegawai_nama']} masuk Portal Pegawai dengan akun WAU ERP $login."); }
+        }
     } elseif ($action === 'code' && $me['role'] === 'admin') {
         $emp = employee(post('pegawai_id'));
         if ($emp) {
@@ -421,6 +430,12 @@ elseif ($m === 'employee'):
     <div style="flex:1"><b style="font-size:16px"><?= h($p['pegawai_nama']) ?></b><div class="muted">PIN <?= h($p['pegawai_pin']) ?> · <?= h(trim($p['jab'] . ' · ' . $p['dep'] . ' · ' . $p['kan'], ' ·')) ?></div></div>
     <span class="pill <?= ['1' => 'ok', '0' => 'grey', '2' => 'bad'][$p['pegawai_status']] ?? 'grey' ?>"><?= h($statusNames[$p['pegawai_status']] ?? '') ?></span>
   </div>
+  <?php if ($me['role'] === 'admin'): $erpLogin = q('SELECT erp_login FROM web_emp_erp WHERE pegawai_id = ?', [$id])->fetchColumn(); ?>
+  <form method="post" class="toolbar" style="gap:8px;align-items:center"><?= $csrf ?><input type="hidden" name="action" value="erp_login"><input type="hidden" name="pegawai_id" value="<?= $id ?>"><input type="hidden" name="back" value="<?= $back ?>">
+    <span class="muted">Masuk Portal Pegawai dengan akun WAU ERP:</span>
+    <input type="text" name="erp_login" value="<?= h($erpLogin ?: '') ?>" placeholder="user WAU ERP" maxlength="40" style="width:160px">
+    <button class="btn small">Simpan</button></form>
+  <?php endif; ?>
   <nav class="tabs"><?php foreach (['personal' => 'Data pribadi', 'employment' => 'Pekerjaan', 'attendance' => 'Kehadiran', 'timeoff' => 'Cuti & Izin', 'docs' => 'Dokumen', 'warnings' => 'Peringatan'] as $k => $label): ?>
     <a class="<?= $tab === $k ? 'on' : '' ?>" href="hr.php?m=employee&id=<?= $id ?>&tab=<?= $k ?>"><?= h($label) ?></a><?php endforeach; ?></nav>
   <?php if ($tab === 'personal'):
