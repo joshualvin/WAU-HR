@@ -9,6 +9,7 @@
 html, body { height: 100%; }
 body { margin: 0; background: var(--win); color: var(--text); font: 12px/1.4 Tahoma, "Segoe UI", Verdana, sans-serif; }
 body.app { padding-bottom: 22px; }
+body.app .frame { padding-bottom: 30px; }   /* the page body is 100% high, so its own padding is under overflowing content: keep the last rows clear of the fixed status bar */
 a { color: #0645ad; text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1 { font-size: 13px; margin: 0 0 4px; font-weight: 700; }
