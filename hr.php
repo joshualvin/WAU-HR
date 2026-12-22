@@ -258,7 +258,7 @@ if ($m === 'home'):
       <div class="card widget"><div class="wbody"><h2>Gudang hari ini</h2>
         <?php if ($sun): ?><div style="font-size:22px;font-weight:600;color:var(--muted)">Libur</div>
         <?php elseif ($gst['open']): ?><div style="font-size:32px;font-weight:600;color:var(--ok)">Buka <?= h($gst['open']) ?></div>
-          <div class="muted"><?= $gst['close'] ? 'Tutup ' . h($gst['close']) . ' · ' : '' ?>dibuka <?= h($gs['days'][$today]['who']) ?> di <?= h(implode(', ', array_keys($gs['days'][$today]['m']))) ?></div>
+          <div class="muted"><?= $gst['close'] ? 'Tutup ' . h($gst['close']) . ' · ' : '' ?>dibuka <?= h($gs['days'][$today]['who']) ?> di <span style="white-space:nowrap"><?= implode('</span>, <span style="white-space:nowrap">', array_map('h', array_keys($gs['days'][$today]['m']))) ?></span></div>
         <?php else: ?><div style="font-size:26px;font-weight:600;color:<?= $gst['state'] === 'late' ? 'var(--bad)' : 'var(--muted)' ?>"><?= $gst['state'] === 'late' ? 'Belum buka' : 'Belum ada scan' ?></div>
           <div class="muted">Belum ada scan pembuka gudang (Kabag atau penggantinya) di mesin Margo<?= $gst['state'] === 'late' ? ' (lewat ' . h($expectOpen) . ')' : '' ?>.</div><?php endif; ?>
       </div><div class="wfoot"><a href="hr.php?m=report&tab=gudang">Lihat jam gudang ›</a></div></div>
