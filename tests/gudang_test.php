@@ -19,6 +19,7 @@ check('warehouse opened early: normal start counts', late_minutes(8 * 60 + 10, 8
 $op = ['9001', '9008', '9005'];
 check('Heni scanned at Margo: she opened, even if a backup scanned earlier', gudang_pick(['9008' => ['07:40'], '9001' => ['08:05']], $op), '9001');
 check('Heni absent: the backup who scanned first opened', gudang_pick(['9005' => ['08:10'], '9008' => ['08:02', '16:00']], $op), '9008');
+check('machine name shown as the warehouse', array_map('gudang_name', ['Margo_AF2', 'Margo_AF4', 'Margo_Old', 'Gudang Margomulyo AF-2']), ['Gudang Margomulyo AF-2', 'Gudang Margomulyo AF-4', 'Gudang Margomulyo Old', 'Gudang Margomulyo AF-2']);
 check('nobody of them at Margo', gudang_pick(['1234' => ['08:00']], $op), null);
 check('early 07:00 for an 08:00 start: 60 minutes lembur', early_ot_minutes(7 * 60, 8 * 60, 30, 240), 60);
 check('a few minutes early is below the minimum', early_ot_minutes(7 * 60 + 50, 8 * 60, 30, 240), 0);

@@ -25,10 +25,17 @@ function gudang_pick($byPin, $openers)
     return $best;
 }
 
-/** Scans of the opener of each day on the Margo machines: ['margo' => [sn => name], 'days' => [Y-m-d => ['t' => [HH:MM...], 'm' => [machine => 1], 'pin' => opener PIN, 'who' => name]]]. */
+/** The warehouse a Margo machine stands in, named as in the main system: Margo_AF2 = Gudang Margomulyo AF-2. */
+function gudang_name($device)
+{
+    return trim('Gudang Margomulyo ' . preg_replace(['/^.*margo(mulyo)?[\s_-]*/i', '/^AF[\s_-]*(?=\d)/i'], ['', 'AF-'], $device));
+}
+
+/** Scans of the opener of each day on the Margo machines: ['margo' => [sn => name], 'days' => [Y-m-d => ['t' => [HH:MM...], 'm' => [warehouse => 1], 'pin' => opener PIN, 'who' => name]]]. */
 function gudang_scans($from, $to)
 {
     $margo = q("SELECT sn, device_name FROM device WHERE device_name LIKE '%margo%'")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $margo = array_map('gudang_name', $margo);
     $openers = gudang_openers();
     $raw = [];
     if ($margo) {
