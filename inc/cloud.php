@@ -350,7 +350,7 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
     foreach (cloud_devices() as $d) {
         if ($sns && !in_array($d['sn'], $sns, true)) continue;
         $cids[$d['sn']] = strtoupper(trim($d['cloud_id']));
-        $out[$d['sn']] = ['name' => $d['device_name'], 'received' => 0, 'added' => 0, 'unknown_pins' => [], 'errors' => [], 'complete' => true, 'left' => []];
+        $out[$d['sn']] = ['name' => $d['device_name'], 'received' => 0, 'added' => 0, 'unknown_pins' => [], 'errors' => [], 'complete' => true];
     }
     $days = cloud_days($from, $to);
     if (count($days) <= 3) foreach ($cids as $sn => $cid) $queue[$sn] = $days;
@@ -366,7 +366,7 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
     }
     while ($queue) {
         if ($budget && time() - $started >= $budget) {
-            foreach ($queue as $sn => $left) { $out[$sn]['errors'][] = 'Belum selesai (batas waktu): ' . implode(', ', $left) . ' — klik Download lagi untuk melanjutkan'; $out[$sn]['complete'] = false; $out[$sn]['left'] = $left; }
+            foreach ($queue as $sn => $left) { $out[$sn]['errors'][] = 'Belum selesai (batas waktu): ' . implode(', ', $left) . ' — klik Download lagi untuk melanjutkan'; $out[$sn]['complete'] = false; }
             break;
         }
         cloud_throttle();
@@ -412,36 +412,16 @@ function cloud_mark_downloaded($sn, $from, $to)
 
 // ---------- Import from a Fingerspot.io .xlsx export (Laporan → Absensi Perangkat / Absensi GPS) ----------
 
-/**
- * One file out of a .zip (given as its bytes), or false. Uses only zlib: XAMPP on Windows ships with the zip extension off.
- * shortcut: no zip64 / encryption, upgrade if an export ever passes 4 GB.
- */
-function zip_entry($zip, $name)
-{
-    $end = strrpos($zip, "PK\5\6");
-    if ($end === false || strlen($zip) < $end + 22) return false;
-    $dir = unpack('vcount/Vsize/Vpos', substr($zip, $end + 10, 10));
-    for ($i = 0, $p = $dir['pos']; $i < $dir['count'] && substr($zip, $p, 4) === "PK\1\2"; $i++) {
-        $e = unpack('vmethod/x8/Vpacked/Vsize/vname/vextra/vcomment/x8/Vlocal', substr($zip, $p + 10, 36));
-        if (substr($zip, $p + 46, $e['name']) === $name) {
-            $l = unpack('vname/vextra', substr($zip, $e['local'] + 26, 4));
-            $raw = substr($zip, $e['local'] + 30 + $l['name'] + $l['extra'], $e['packed']);
-            return $e['method'] === 0 ? $raw : ($e['method'] === 8 ? @gzinflate($raw) : false);
-        }
-        $p += 46 + $e['name'] + $e['extra'] + $e['comment'];
-    }
-    return false;
-}
-
 /** Read the first worksheet of an .xlsx into rows of [column letter => cell text]. No external library. */
 function xlsx_rows($path)
 {
-    $zip = (string)file_get_contents($path);
-    if (strncmp($zip, "PK", 2) !== 0) throw new Exception('File bukan .xlsx yang valid.');
+    $zip = new ZipArchive();
+    if ($zip->open($path) !== true) throw new Exception('File bukan .xlsx yang valid.');
     $shared = [];
-    if (($s = zip_entry($zip, 'xl/sharedStrings.xml')) !== false && ($sx = @simplexml_load_string($s)))
+    if (($s = $zip->getFromName('xl/sharedStrings.xml')) !== false && ($sx = @simplexml_load_string($s)))
         foreach ($sx->si as $si) { $t = ''; foreach ($si->xpath('.//*[local-name()="t"]') as $n) $t .= (string)$n; $shared[] = $t; }
-    $sheet = zip_entry($zip, 'xl/worksheets/sheet1.xml');
+    $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+    $zip->close();
     if ($sheet === false || !($xml = @simplexml_load_string($sheet))) throw new Exception('Sheet tidak terbaca.');
     $rows = [];
     foreach ($xml->sheetData->row as $row) {
