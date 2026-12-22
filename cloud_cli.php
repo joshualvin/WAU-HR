@@ -2,9 +2,8 @@
 // Automatic download for Windows Task Scheduler (see the schtasks line in README / the chat):
 //   C:\xampp\php\php.exe C:\xampp\htdocs\WAU-HR\cloud_cli.php [days]
 // Downloads the scans that reached Fingerspot.io for every machine with a Cloud ID, through the free Fingerspot Personnel
-// API (key in config.php). Without [days] it starts at each machine's last covered day: normally today, so a run is one burst
-// of requests; after a night off or a failed run the next run catches up the missed days, at most 60 days
-// back. With [days] it covers exactly the last [days] days.
+// API (key in config.php). Without [days] a run fetches today; the first run of a day goes 31 days back
+// (or to the last covered day, at most 60 days) and so picks up missed days and scans a machine sent late. With [days] it covers exactly the last [days] days.
 // Fingerspot allows one pull a minute for the whole account; one run is one pull. Scans already stored are not re-added. Schedule: plain "cloud_cli.php" every 5 minutes, all day; outside the
 // scan windows (07:00-10:30 and 14:00-19:30, Monday-Saturday, config 'fingerspot_windows'; all day on the 20th, the attendance
 // count day) it exits at once.
@@ -41,6 +40,8 @@ if (isset($argv[1])) {
         $last = $d['last_download_web'] ? $d['last_download_web'] : date('Y-m-d', strtotime('-2 days'));
         if ($last < $from) $from = $last;
     }
+    // first run of the day: look back a month, a machine that was offline sends its scans days later under their own dates
+    if ($from < $to) $from = min($from, date('Y-m-d', strtotime('-31 days')));
     $from = max($from, $oldest);
 }
 $results = cloud_download($from, $to, []);

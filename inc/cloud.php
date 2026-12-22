@@ -304,20 +304,6 @@ function cloud_add_scan($sn, $pin, $when, $verify, $type, $work, $lo, $hi)
         [$sn, $when, $pin, $verify, $type, $work, $sn, $pin, $lo, $hi])->rowCount();
 }
 
-/** The day-list URL of a device: date_list/{key}/{cloud}/{from}/{to+1} (the end day is exclusive on the server). */
-function cloud_ds_dates_url($cloudId, $from, $to)
-{
-    return cloud_ds_origin() . '/api/desktop/date_list/' . rawurlencode(cloud_token()) . '/' . rawurlencode($cloudId) . "/$from/" . date('Y-m-d', strtotime($to . ' +1 day'));
-}
-
-/** The days listed in a date_list reply. */
-function cloud_ds_dates($json)
-{
-    $dates = [];
-    foreach (isset($json['data']) && is_array($json['data']) ? $json['data'] : [] as $r) if (isset($r['date'])) $dates[] = substr((string)$r['date'], 0, 10);
-    return $dates;
-}
-
 /** Rows of an attendance_log reply, and a warning when the day filled the row limit: [rows, warning|null]. */
 function cloud_ds_rows($json)
 {
@@ -337,7 +323,7 @@ function cloud_get_attlog_ds($cloudId, $date, $tail = null)
 /**
  * Scans per [machine sn => result] that reached Fingerspot.io on $from..$to (never later than today). Fingerspot allows one
  * pull a minute for the account, like in Personnel: one wait (cloud_throttle), then all days follow each other, every machine
- * asked together. A range over 3 days first asks date_list for the days that have data. With $budget seconds (web page) it stops when the time is up and reports the days left; run it
+ * asked together. With $budget seconds (web page) it stops when the time is up and reports the days left; run it
  * again to continue. last_download_web only moves up to the last day covered (cloud_mark_downloaded), only for a machine that
  * finished without errors, so a partial run never makes the next one skip data.
  */
@@ -362,16 +348,7 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
     }
     $days = cloud_days($from, $to);
     if ($cids) cloud_throttle();
-    if (count($days) <= 3) foreach ($cids as $sn => $cid) $queue[$sn] = $days;
-    elseif ($cids) {
-        $urls = [];
-        foreach ($cids as $sn => $cid) $urls[$sn] = cloud_ds_dates_url($cid, $from, $to);
-        foreach (cloud_ds_multi($urls) as $sn => $r) {
-            if ($r[1]) { $out[$sn]['errors'][] = $r[1]; $out[$sn]['complete'] = false; continue; }
-            $found = array_values(array_filter(cloud_ds_dates($r[0]), function ($x) use ($to) { return $x <= $to; }));
-            if ($found) $queue[$sn] = $found;
-        }
-    }
+    foreach ($cids as $sn => $cid) $queue[$sn] = $days;   // every day, not date_list: that leaves out days a machine sent late
     while ($queue) {
         if ($budget && time() - $started >= $budget) {
             foreach ($queue as $sn => $left) { $out[$sn]['errors'][] = 'Belum selesai (batas waktu): ' . implode(', ', $left) . ' — klik Download lagi untuk melanjutkan'; $out[$sn]['complete'] = false; $out[$sn]['left'] = $left; }

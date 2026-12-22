@@ -63,10 +63,6 @@ check('decode denied', substr(cloud_ds_decode('{"success":false,"msg":"Access De
 check('decode 404 body', substr(cloud_ds_decode('{ "message": "" }', 404, '')[1], 0, 10), 'Fingerspot');
 check('decode html', substr(cloud_ds_decode('<html>x</html>', 502, '')[1], 0, 9), 'HTTP 502:');
 check('decode curl error', substr(cloud_ds_decode(null, 0, 'timeout')[1], 0, 25), 'Tidak bisa terhubung ke a');
-$CONFIG['fingerspot_api_key'] = 'KEY';
-check('dates url end exclusive', cloud_ds_dates_url('CID', '2026-11-01', '2026-11-04'), 'https://api-ds.fingerspot.io/api/desktop/date_list/KEY/CID/2026-11-01/2026-11-05');
-unset($CONFIG['fingerspot_api_key']);
-check('dates parse', cloud_ds_dates(['data' => [['date' => '2026-11-02'], ['date' => '2026-11-03']]]), ['2026-11-02', '2026-11-03']);
 list($rws, $wrn) = cloud_ds_rows(['data' => [['PIN' => '1', 'Date Time' => '2026-11-03 08:00:00']]]);
 check('rows ok', [count($rws), $wrn], [1, null]);
 list($rws, $wrn) = cloud_ds_rows(['data' => array_fill(0, CLOUD_DS_LIMIT, ['PIN' => '1', 'Date Time' => '2026-11-03 08:00:00'])]);
