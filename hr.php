@@ -239,7 +239,7 @@ if ($m === 'home'):
         <a class="chip" href="report.php">Laporan</a>
       </div>
     </div>
-    <div class="grid4 three">
+    <div class="grid4">
       <div class="card widget"><div class="wbody"><h2>Kehadiran hari ini</h2>
         <div class="stack"><i style="width:<?= 100 * ($c['ok'] + $c['incomplete']) / $total ?>%;background:var(--ok)"></i><i style="width:<?= 100 * $c['leave'] / $total ?>%;background:var(--off)"></i><i style="width:<?= 100 * $c['absent'] / $total ?>%;background:var(--bad)"></i></div>
         <div class="kv">
@@ -268,6 +268,12 @@ if ($m === 'home'):
           <div><i class="dot" style="background:var(--warn)"></i><a href="hr.php?m=overtime">Lembur</a><span class="n"><?= $otPend ?></span><span class="p"></span></div>
           <div><i class="dot" style="background:var(--primary)"></i><a href="payroll.php?p=reimburse">Reimbursement</a><span class="n"><?= $rbPend ?></span><span class="p"></span></div></div></div>
         <div class="wfoot"><a href="hr.php?m=timeoff">Tinjau ›</a></div></div>
+      <div class="card widget quick"><div class="wbody"><h2>Absensi</h2><div>
+        <a href="dashboard.php"><?= hris_icon('finger') ?> Absensi</a>
+        <a href="quick.php"><?= hris_icon('clock') ?> Input Cepat (Tidak scan / Dinas)</a>
+        <a href="manual.php"><?= hris_icon('clock') ?> Revisi Scan Manual</a>
+        <a href="missing.php"><?= hris_icon('clock') ?> Scan Tidak Lengkap</a>
+        <a href="report.php?tab=kartushift"><?= hris_icon('report') ?> Kartu Shift</a></div></div></div>
     </div>
     <?php $anns = current_announcements($today, 5); $taskCount = count($pending) + $otPend + $rbPend + count($profileReqs); ?>
     <div class="card tabcard">
@@ -295,7 +301,7 @@ if ($m === 'home'):
       document.querySelectorAll('#hometabs a').forEach(function (x) { x.classList.toggle('on', x === a); });
       document.querySelectorAll('.tabcard .tabpane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== a.getAttribute('data-tab'); }); }); });
       if (location.hash === '#tugas') document.querySelector('#hometabs a[data-tab="tasks"]').click();   // the bell in the top bar</script>
-    <div class="grid3">
+    <div class="grid4 two">
       <div class="card"><h2>Cuti / izin
         <span class="side"><?php foreach (['' => 'Hari ini', 'tomorrow' => 'Besok', 'week' => '7 hari'] as $k => $l): ?><a href="hr.php?m=home&dep=<?= $depF ?>&off=<?= $k ?>"<?= get('off') === (string)$k || ($k === '' && !in_array(get('off'), ['tomorrow', 'week'], true)) ? ' style="font-weight:600"' : '' ?>><?= $l ?></a> <?php endforeach; ?></span></h2><div class="list">
         <?php foreach ($off as $r): ?><div class="li"><span class="code"><?= date('d', strtotime($r['izin_tgl'])) ?></span><div class="meta"><b><?= h($r['pegawai_nama']) ?></b><small><?= h($r['izin_jenis_name']) ?> · <?= h(fmt_date($r['izin_tgl'])) ?></small></div></div><?php endforeach; ?>
@@ -304,12 +310,6 @@ if ($m === 'home'):
         <?php foreach (array_slice($pending, 0, 6) as $r): ?><div class="li"><span class="avatar"><?= h(initials($r['pegawai_nama'])) ?></span>
           <div class="meta"><b><?= h($r['pegawai_nama']) ?></b><small><?= h($r['izin_jenis_name']) ?> · <?= h(fmt_date($r['izin_tgl'])) ?> · <?= h($r['izin_catatan']) ?></small></div><?= decide_buttons($r, $csrf, $back) ?></div><?php endforeach; ?>
         <?php if (!$pending): ?><div class="muted">Tidak ada pengajuan yang menunggu.</div><?php endif; ?></div></div>
-      <div class="card quick"><h2>Absensi</h2>
-        <a href="dashboard.php"><?= hris_icon('finger') ?> Absensi</a>
-        <a href="quick.php"><?= hris_icon('clock') ?> Input Cepat (Tidak scan / Dinas)</a>
-        <a href="manual.php"><?= hris_icon('clock') ?> Revisi Scan Manual</a>
-        <a href="missing.php"><?= hris_icon('clock') ?> Scan Tidak Lengkap</a>
-        <a href="report.php?tab=kartushift"><?= hris_icon('report') ?> Kartu Shift</a></div>
     </div>
     <div class="grid4">
     <?php $mFirst = calendar_month(get('cal'), $today); $mLast = date('Y-m-t', strtotime($mFirst));
