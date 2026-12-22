@@ -23,10 +23,9 @@ $rows = q('SELECT p.pegawai_id, p.pegawai_pin, p.pegawai_nip, p.pegawai_nama, p.
            ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY p.pegawai_nama', $params)->fetchAll();
 $statusNames = ['1' => 'Aktif', '0' => 'Non aktif', '2' => 'Berhenti'];
 
-page_header('Pegawai', 'employees.php');
+page_header('Data Pegawai', 'employees.php');
 ?>
 <div class="page-head">
-  <h1>Pegawai</h1>
   <?php if ($me['role'] === 'admin'): ?><a class="btn primary" href="employee_edit.php">+ Tambah Pegawai</a><?php endif; ?>
 </div>
 <div class="card">

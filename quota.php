@@ -40,10 +40,9 @@ $taken = q('SELECT pegawai_id, COUNT(*) FROM izin WHERE izin_status = 1 AND izin
 $pending = q('SELECT pegawai_id, COUNT(*) FROM izin WHERE izin_status = 0 AND izin_jenis_id = 90 AND izin_tgl BETWEEN ? AND ? GROUP BY pegawai_id', [$pStart, $pEnd])->fetchAll(PDO::FETCH_KEY_PAIR);
 $normatif = q('SELECT pegawai_id, COUNT(*) FROM izin WHERE izin_status = 1 AND izin_jenis_id = 80 AND izin_tgl BETWEEN ? AND ? GROUP BY pegawai_id', [$pStart, $pEnd])->fetchAll(PDO::FETCH_KEY_PAIR);
 
-page_header('Jatah Cuti', 'leave.php');
+page_header('Jatah Cuti ' . $year, 'quota.php');
 ?>
 <div class="page-head">
-  <h1>Jatah Cuti <?= $year ?> (jatah cuti)</h1>
   <div><a class="btn small" href="?year=<?= $year - 1 ?>">‹ <?= $year - 1 ?></a> <a class="btn small" href="?year=<?= $year + 1 ?>"><?= $year + 1 ?> ›</a> <a class="btn small" href="leave.php">Daftar izin</a></div>
 </div>
 <div class="card">

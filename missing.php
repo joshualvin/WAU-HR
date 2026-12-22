@@ -28,7 +28,6 @@ function add_link($r, $jenis, $back)
 
 page_header('Scan Tidak Lengkap', 'missing.php');
 ?>
-<div class="page-head"><h1>Scan Tidak Lengkap</h1></div>
 <div class="card">
   <form class="inline" method="get">
     <label>Tanggal <input type="date" name="from" value="<?= h($from) ?>"></label>

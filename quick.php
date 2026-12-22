@@ -144,9 +144,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $plan !== null) {
 $depts = lookup('pembagian2');
 $emps = q('SELECT pegawai_id, pegawai_pin, pegawai_nama, pembagian2_id FROM pegawai WHERE pegawai_status = 1 ORDER BY pegawai_nama')->fetchAll();
 
-page_header('Input Cepat', 'quick.php');
+page_header('Input Cepat: Tidak scan / Dinas luar', 'quick.php');
 ?>
-<div class="page-head"><h1>Input Cepat: Tidak scan / Dinas luar</h1></div>
 <?php if ($error): ?><div class="flash err"><?= h($error) ?></div><?php endif; ?>
 
 <form method="get" id="qf">

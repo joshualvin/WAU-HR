@@ -2,7 +2,7 @@
 
 Plain PHP + MySQL that works directly on the Fingerspot tables (`att_log`, `pegawai`, `izin`, ...). It needs PHP 7.4+ and works on MySQL 5.1+.
 
-Looks and works like the desktop attendance program: the same top menu buttons, a side menu per section, gridded tables, Indonesian labels and a status bar (user, DB, server, clock). Optional: add `'company' => 'Nama PT'` to config.php to show it in the title bar.
+The attendance pages sit in the HR layout (menu groups Absensi and Mesin) and work like the desktop attendance program: self-refreshing filter bars, grids with frozen columns, Indonesian labels. Optional: add `'company' => 'Nama PT'` to config.php to show it in the top bar.
 
 | Menu | What's there |
 |---|---|

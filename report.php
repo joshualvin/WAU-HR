@@ -13,7 +13,7 @@ $perPage = 500;
 $page = max(1, (int)get('page', 1));
 $shown = array_slice($data, ($page - 1) * $perPage, $perPage);
 
-page_header('Reports', 'report.php');
+page_header('Laporan Absensi', 'report.php');
 ?>
 <div class="card no-print" style="display:flex;gap:8px;align-items:center">
   <form class="inline" method="get" style="flex:1">

@@ -363,11 +363,7 @@ body.railmini .rail .cid { display: none; }
 .cal .ev.oc .x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; padding: 0 2px; opacity: .6; }
 .cal .ev.oc .x:hover { opacity: 1; }
 
-/* Settings page: Mekari-style tab strip and a list of the pages in the chosen tab */
-.settabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
-.settabs a { padding: 10px 16px; color: var(--muted); font-size: 14px; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.settabs a:hover { color: var(--ink); text-decoration: none; }
-.settabs a.on { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+/* Settings page: a list of the pages in the chosen group */
 .setlist { max-width: 760px; }
 .setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--line); color: var(--ink); }
 .setrow:hover { background: var(--band); text-decoration: none; }
@@ -421,6 +417,63 @@ body.railmini .rail .cid { display: none; }
 .widget h2 .side { white-space: nowrap; }
 .mcal-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .mcal-lg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+/* Attendance pages (inc/layout.php page_header): the same behaviour as the attendance program, in the look above */
+.fs { display: grid; gap: 16px; min-width: 0; }
+.fs > * { min-width: 0; }
+.fs h2 { flex-wrap: wrap; }
+.fs p { margin: 8px 0; }
+.fs .flash { margin: 0; }
+.fs .card { padding: 16px 18px; }
+.fs .page-head { justify-content: flex-start; align-items: center; flex-wrap: wrap; margin-bottom: 0; }
+.fs .card > .page-head { justify-content: space-between; }
+.fs label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.fs #emps label.check { padding: 3px 0; }
+.fs input:not([type]) { border: 1px solid var(--line-strong); background: var(--bg); border-radius: 6px; padding: 7px 10px; min-width: 0; font-size: 13px; }
+.fs form.inline { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.fs form.inline label { flex-direction: row; align-items: center; gap: 6px; max-width: 100%; }
+.fs form.inline select { max-width: 220px; }
+.fs .stack { height: auto; overflow: visible; background: none; border-radius: 0; }   /* a vertical form here, not the progress bar */
+.fs .tabs { flex-wrap: wrap; gap: 2px 18px; }
+.fs .btn.small.danger { background: var(--bg); color: var(--bad); }
+.fs .btn.small.danger:hover { background: var(--bad-soft); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+.stat .n { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--muted); }
+.fs-foot { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--muted); }
+/* grids scroll inside their box with the header and the frozen columns (data-freeze) in place; separate borders leave no gaps behind sticky cells */
+.fs .table-wrap { border: 1px solid var(--line); border-radius: 6px; max-height: calc(100vh - 150px); }
+.fs table { border-collapse: separate; border-spacing: 0; }
+.fs th, .fs td { padding: 7px 10px; }
+.fs th { position: sticky; top: 0; z-index: 1; background: var(--canvas); border-bottom-color: var(--line-strong); }
+.fs td { background: var(--bg); }
+.fs td.num, .fs th.num { text-align: right; }
+.fs tr.hgroup th { height: 28px; padding-block: 0; text-align: center; vertical-align: middle; white-space: nowrap; }
+.fs tr.hsub th { top: 28px; }
+.fs td.fz, .fs th.fz { position: sticky; z-index: 2; }
+.fs th.fz { z-index: 3; }
+.fs td.fz-edge, .fs th.fz-edge { box-shadow: inset -2px 0 0 var(--line-strong); }
+.fs td.gl, .fs th.gl { box-shadow: inset 2px 0 0 var(--line-strong); }
+.fs td.fz-edge.gl, .fs th.fz-edge.gl { box-shadow: inset 2px 0 0 var(--line-strong), inset -2px 0 0 var(--line-strong); }
+.fs .table-wrap td:last-child:has(.btn) { position: sticky; right: 0; box-shadow: -1px 0 0 var(--line); }   /* row buttons stay in reach when the grid is wider than its box */
+.fs tr.sel td { background: var(--primary-soft); }   /* a clicked row stays marked */
+.fs td.miss { background: var(--bad-soft) !important; }
+.fs td.late, .fs td.early { color: var(--bad); font-weight: 600; }
+.fs td input, .fs td select { padding: 4px 6px !important; }
+.fs td select { max-width: 170px; }
+body.busy main { opacity: .55; pointer-events: none; }
+body.busy::after { content: "Memproses…"; position: fixed; left: 50%; top: 45%; transform: translateX(-50%); z-index: 90; padding: 12px 26px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 28, 45, .14); font-weight: 600; }
+@media (max-width: 860px) { .fs .table-wrap { max-height: none; } .fs .card { overflow-x: auto; } .fs .card.no-print { flex-wrap: wrap; } .fs .card.no-print > form { flex: 1 1 100% !important; } }
+@media print {
+  .fs form.inline, .fs .tabs, body:has(.fs table.rep) .band { display: none !important; }   /* the report card already carries the title */
+  body:has(.fs) { background: #fff; }
+  .fs .card, .fs .table-wrap { border: 0; padding: 0; }
+  .fs .card { margin-bottom: 12px; }
+  .fs, .fs .row { display: block; }
+  .fs th, .fs td { position: static !important; padding: 0 4px; font-size: 10px; }
+  .fs h2 { margin: 0 0 4px; font-size: 13px; }
+}
 
 @page { size: A4 landscape; margin: 8mm; }   /* reports have many columns: print across the page */
 

@@ -80,10 +80,9 @@ $leaveTypes = array_filter($types, function ($k) { return !is_scan_type($k); }, 
 $showAdd = get('add') === '1' || $addError;
 $back = $_SERVER['REQUEST_URI'];
 
-page_header('Izin', 'leave.php');
+page_header('Izin, Terlambat, Cuti', 'leave.php');
 ?>
 <div class="page-head">
-  <h1>Izin, Terlambat, Cuti</h1>
   <a class="btn primary" href="leave.php?add=1#add">+ Tambah</a>
 </div>
 

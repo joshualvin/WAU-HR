@@ -13,10 +13,9 @@ $recent = q("SELECT a.scan_date, a.sn, p.pegawai_nama, d.device_name
              FROM att_log a LEFT JOIN pegawai p ON p.pegawai_pin = a.pin LEFT JOIN device d ON d.sn = a.sn
              WHERE a.scan_date >= ? ORDER BY a.scan_date DESC LIMIT 12", [date('Y-m-d', strtotime('-7 days'))])->fetchAll();
 
-page_header('Dashboard', 'dashboard.php');
+page_header('Absensi tanggal ' . fmt_date($today), 'dashboard.php');
 ?>
 <div class="page-head">
-  <h1>Absensi tanggal <?= h(fmt_date($today)) ?></h1>
   <a class="btn primary" href="quick.php">+ Input Cepat (Tidak scan / Dinas)</a>
   <form class="inline" method="get">
     <input type="date" name="date" value="<?= h($today) ?>" max="<?= date('Y-m-d') ?>">

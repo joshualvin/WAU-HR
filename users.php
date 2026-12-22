@@ -42,7 +42,6 @@ $log = q('SELECT * FROM web_log ORDER BY id DESC LIMIT 50')->fetchAll();
 
 settings_header('User', 'users.php');
 ?>
-<?php if (settings_ui() === 'fs'): ?><h1>User</h1><?php endif; ?>
 <?php if ($error): ?><div class="flash err"><?= h($error) ?></div><?php endif; ?>
 <div class="row">
   <div class="card">

@@ -74,10 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_header($emp ? 'Ubah Pegawai' : 'Tambah Pegawai', 'employees.php');
+page_header($emp ? 'Ubah ' . $emp['pegawai_nama'] : 'Tambah Pegawai', 'employees.php');
 ?>
 <div class="card" style="max-width:820px">
-  <h1><?= $emp ? 'Ubah ' . h($emp['pegawai_nama']) : 'Tambah Pegawai' ?></h1>
   <?php if ($error): ?><div class="flash err"><?= h($error) ?></div><?php endif; ?>
   <form method="post" class="stack">
     <?= csrf_field() ?>

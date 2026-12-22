@@ -880,7 +880,7 @@ else:
                                 'umr' => 'UMR/UMK daerah (Rp / bulan, 0 = tidak dicek): gaji pokok + tunjangan tetap di bawahnya diberi tanda di Data gaji karyawan',
                                 'daily_month_days' => 'Harian lepas: upah sebulan = upah harian × (25 untuk 6 hari kerja, 21 untuk 5 hari)'],
     ];
-    settings_header('Pengaturan gaji', 'settings.php', true); ?>
+    settings_header('Pengaturan gaji', 'settings.php'); ?>
   <form method="post" class="section"><?= $csrf ?><input type="hidden" name="action" value="settings">
     <?php foreach ($fields as $title => $fs): ?><h2><?= h($title) ?></h2><div class="row2">
       <?php foreach ($fs as $k => $label): ?><label class="field"><span><?= h($label) ?></span><input type="text" name="<?= $k ?>" value="<?= h(rtrim(rtrim(number_format($s[$k], 2, '.', ''), '0'), '.')) ?>"></label><?php endforeach; ?></div>

@@ -20,6 +20,7 @@ function hris_icon($name)
         'plus'     => '<path d="M12 5v14M5 12h14"/>',
         'bell'     => '<path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
         'plug'     => '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+        'device'   => '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 6.5h6v4H9zM9.5 14.5h.01M12 14.5h.01M14.5 14.5h.01M9.5 17.5h.01M12 17.5h.01M14.5 17.5h.01"/>',
         'chev'     => '<path d="M9 6l6 6-6 6"/>',
     ];
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' . $p[$name] . '</svg>';
@@ -45,16 +46,19 @@ function hris_modules()
     return $mods;
 }
 
-/** The attendance side of the system, the "Aplikasi" group of the menu: label => page. */
-function hris_apps()
+/** The attendance pages (formerly the separate Fingerspot-style screen), the "Absensi" group of the menu: page => label. */
+function hris_attendance()
 {
-    return ['Absensi (Fingerspot)' => 'dashboard.php', 'Input Cepat' => 'quick.php', 'Revisi Scan Manual' => 'manual.php', 'Scan Tidak Lengkap' => 'missing.php', 'Portal Pegawai' => 'portal.php'];
+    $u = current_user();
+    return ['dashboard.php' => 'Dashboard absensi', 'quick.php' => 'Input Cepat (Tidak scan / Dinas)', 'manual.php' => 'Revisi Scan Manual', 'leave.php' => 'Izin, Terlambat, Cuti', 'quota.php' => 'Jatah Cuti',
+            'missing.php' => 'Scan Tidak Lengkap', 'scans.php?add=1#add' => 'Tambah Scan Manual', 'report.php' => 'Laporan Absensi', 'employees.php' => 'Data Pegawai']
+        + ($u && $u['role'] === 'admin' ? ['employee_edit.php' => 'Tambah Pegawai'] : []) + ['portal.php' => 'Portal Pegawai'];
 }
 
-/** The "Integrasi" group of the menu: where data comes in from other systems. */
-function hris_integrations()
+/** The "Mesin" group of the menu: attendance machines and where their scans come in. */
+function hris_machines()
 {
-    return ['Fingerspot.io (unduh scan)' => 'cloud.php', 'Fingerspot Personnel (sinkron)' => 'sync.php', 'FTM kantor pusat' => 'ftm.php'];
+    return ['scans.php' => 'Data Scanlog', 'devices.php' => 'Daftar Mesin', 'cloud.php' => 'Download Fingerspot.io', 'sync.php' => 'Sinkron dari Program', 'ftm.php' => 'Sinkron FTM (kantor pusat)', 'gps.php' => 'Scan GPS (FiO)'];
 }
 
 /** Things waiting for HR: leave and overtime requests, reimbursements and profile changes (the bell in the top bar). */
@@ -98,7 +102,7 @@ function hris_header($title, $module, $sub = '', $crumb = '', $actions = '')
   <span class="grow"></span>
   <form method="get" action="hr.php" class="search" style="margin-right:6px"><?= hris_icon('search') ?>
     <input type="hidden" name="m" value="employees"><input type="search" name="q" placeholder="Cari karyawan" style="width:200px"></form>
-  <a class="btn small" href="dashboard.php" title="Layar absensi gaya Fingerspot"><?= hris_icon('finger') ?> Absensi (Fingerspot)</a>
+  <a class="btn small" href="dashboard.php" title="Dashboard absensi"><?= hris_icon('finger') ?> Absensi</a>
   <div class="quickadd"><button type="button" class="iconbtn" aria-label="Tambah" aria-haspopup="true"><?= hris_icon('plus') ?></button>
     <div class="dropmenu" role="menu"><a href="employee_edit.php">Tambah karyawan</a><a href="quick.php">Input Cepat (tidak scan / dinas)</a><a href="scans.php?add=1#add">Tambah scan manual</a><a href="letters.php?p=make">Buat surat</a><a href="company.php">Pengumuman baru</a></div></div>
   <?php $pending = hris_pending_count(); ?>
@@ -123,9 +127,8 @@ function hris_header($title, $module, $sub = '', $crumb = '', $actions = '')
         $navItem($m[0], $m[1], is_array($m[2]) ? hris_link(key($m[2])) : $m[2], $key === $module, $subs, $key === $module ? hris_link($sub) : null);
     } ?>
     <hr class="sep">
-    <?php $apps = []; foreach (hris_apps() as $l => $href) $apps[$href] = $l;
-    $navItem('Aplikasi', 'finger', 'dashboard.php', false, $apps, null);
-    ?>
+    <?php $navItem('Absensi', 'finger', 'dashboard.php', $module === 'absensi', hris_attendance(), $sub);
+    $navItem('Mesin', 'device', 'scans.php', $module === 'machines', hris_machines(), $sub); ?>
     <hr class="sep">
     <?php $navItem($mods['settings'][0], $mods['settings'][1], $mods['settings'][2], $module === 'settings', [], null); ?>
     <div class="bottom"><button type="button" class="railtoggle" id="railtoggle" title="Ciutkan menu" aria-label="Ciutkan menu"><?= hris_icon('chev') ?></button>

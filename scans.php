@@ -86,10 +86,9 @@ $qs = function ($extra) use ($from, $to, $pid, $source, $verify) {
     return 'scans.php?' . http_build_query(array_merge(['from' => $from, 'to' => $to, 'pegawai_id' => $pid, 'source' => $source, 'verify' => $verify], $extra));
 };
 
-page_header('Absensi', 'scans.php');
+page_header('Data Scanlog', 'scans.php');
 ?>
 <div class="page-head">
-  <h1>Data Scanlog</h1>
   <a class="btn primary" href="<?= h($qs(['add' => 1])) ?>#add">+ Tambah Scan Manual</a>
 </div>
 
