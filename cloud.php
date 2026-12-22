@@ -24,10 +24,9 @@ $devices = cloud_devices();
 $hasToken = cloud_token() !== '';
 $oldest = date('Y-m-d', strtotime('-60 days'));
 
-// default: from the day of the newest cloud scan (so nothing in between is missed) up to today
-$newest = null;
-foreach ($devices as $d) if ($d['last_scan'] && (!$newest || $d['last_scan'] < $newest)) $newest = $d['last_scan'];
-$defFrom = $newest ? max(substr($newest, 0, 10), $oldest) : date('Y-m-d', strtotime('-1 day'));
+// default: from the last day already covered (not the last scan: a machine nobody used for weeks would make every download start weeks back)
+$covered = array_filter(array_column($devices, 'last_download_web'));
+$defFrom = $covered ? max(substr(min($covered), 0, 10), $oldest) : date('Y-m-d', strtotime('-1 day'));
 
 $results = null;
 $error = '';
@@ -51,10 +50,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['xlsx']) && $_FILES['
     elseif ($to > date('Y-m-d')) $error = 'Tanggal akhir tidak boleh setelah hari ini.';
     elseif (!$picked) $error = 'Pilih minimal satu mesin.';
     else {
+        session_write_close();   // a download takes minutes: do not hold up this user's other pages
         $results = cloud_download($from, $to, $picked, false, 200);   // 200 s budget: stay inside the web server's time limit
         $added = array_sum(array_column($results, 'added'));
         audit('cloud_download', "$from..$to: $added scan baru");
         $devices = cloud_devices();
+        $ran = $from;
+        if ($left = array_merge([], ...array_column($results, 'left'))) $from = min($left);   // the next click goes on where this one stopped
     }
 }
 
@@ -105,7 +107,7 @@ settings_header('Download Fingerspot.io', 'cloud.php');
 
 <?php if ($results !== null): ?>
 <div class="card">
-  <h2>Hasil download <?= h(fmt_date($from)) ?> – <?= h(fmt_date($to)) ?></h2>
+  <h2>Hasil download <?= h(fmt_date(isset($ran) ? $ran : $from)) ?> – <?= h(fmt_date($to)) ?></h2>
   <div class="table-wrap" style="max-height:none"><table>
     <tr><th>Mesin</th><th class="num">Scan diterima</th><th class="num">Scan baru</th><th class="num">Sudah ada</th><th>PIN tidak dikenal</th><th>Kendala</th></tr>
     <?php foreach ($results as $sn => $r): ?>
