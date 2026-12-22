@@ -235,11 +235,13 @@ if ($m === 'home'):
         <a class="chip" href="dashboard.php">Absensi</a>
         <a class="chip" href="quick.php">Input Cepat</a>
         <a class="chip" href="manual.php">Revisi Scan Manual</a>
+        <a class="chip" href="missing.php">Scan Tidak Lengkap</a>
+        <a class="chip" href="report.php?tab=kartushift">Kartu Shift</a>
         <a class="chip" href="hr.php?m=timeoff">Persetujuan cuti</a>
         <a class="chip" href="report.php">Laporan</a>
       </div>
     </div>
-    <div class="grid4">
+    <div class="grid4 three">
       <div class="card widget"><div class="wbody"><h2>Kehadiran hari ini</h2>
         <div class="stack"><i style="width:<?= 100 * ($c['ok'] + $c['incomplete']) / $total ?>%;background:var(--ok)"></i><i style="width:<?= 100 * $c['leave'] / $total ?>%;background:var(--off)"></i><i style="width:<?= 100 * $c['absent'] / $total ?>%;background:var(--bad)"></i></div>
         <div class="kv">
@@ -268,12 +270,6 @@ if ($m === 'home'):
           <div><i class="dot" style="background:var(--warn)"></i><a href="hr.php?m=overtime">Lembur</a><span class="n"><?= $otPend ?></span><span class="p"></span></div>
           <div><i class="dot" style="background:var(--primary)"></i><a href="payroll.php?p=reimburse">Reimbursement</a><span class="n"><?= $rbPend ?></span><span class="p"></span></div></div></div>
         <div class="wfoot"><a href="hr.php?m=timeoff">Tinjau ›</a></div></div>
-      <div class="card widget quick"><div class="wbody"><h2>Absensi</h2><div>
-        <a href="dashboard.php"><?= hris_icon('finger') ?> Absensi</a>
-        <a href="quick.php"><?= hris_icon('clock') ?> Input Cepat (Tidak scan / Dinas)</a>
-        <a href="manual.php"><?= hris_icon('clock') ?> Revisi Scan Manual</a>
-        <a href="missing.php"><?= hris_icon('clock') ?> Scan Tidak Lengkap</a>
-        <a href="report.php?tab=kartushift"><?= hris_icon('report') ?> Kartu Shift</a></div></div></div>
     </div>
     <?php $anns = current_announcements($today, 5); $taskCount = count($pending) + $otPend + $rbPend + count($profileReqs); ?>
     <div class="card tabcard">
