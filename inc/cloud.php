@@ -207,7 +207,7 @@ function cloud_row_ds($r)
             'type_id' => $pick(['Type ID', 'Log Type'], 0), 'work_code' => $pick(['Work Code'], 0)];
 }
 
-/** Seconds between two rounds of requests: Fingerspot allows one burst a minute for the whole account. */
+/** Seconds between two downloads: Fingerspot allows one pull a minute for the whole account (a pull may cover many days). */
 function cloud_min_interval()
 {
     global $CONFIG;
@@ -215,9 +215,8 @@ function cloud_min_interval()
 }
 
 /**
- * Wait until the minimum interval passed since the last round by anyone on this server (web page and scheduled run share
- * the time kept in a temp file), then note the new round. All machines are asked together in one round (cloud_ds_multi), so
- * three machines cost one wait, not three. shortcut: two processes starting in the same second can both pass; the scheduled
+ * Wait until the minimum interval passed since the last download by anyone on this server (web page and scheduled run share
+ * the time kept in a temp file), then note the new one. shortcut: two processes starting in the same second can both pass; the scheduled
  * script's lock keeps that to a web click during a scheduled run.
  */
 function cloud_throttle()
@@ -326,9 +325,8 @@ function cloud_get_attlog_ds($cloudId, $date, $tail = null)
 
 /**
  * Scans per [machine sn => result] that reached Fingerspot.io on $from..$to (never later than today). Fingerspot allows one
- * burst of requests a minute for the account: every machine is asked together in one round (one day per machine per round),
- * rounds are 61 s apart (cloud_throttle). Up to 3 days are fetched day by day; a longer range first asks date_list (one round)
- * for the days that have data. With $budget seconds (web page) it stops when the time is up and reports the days left; run it
+ * pull a minute for the account, like in Personnel: one wait (cloud_throttle), then all days follow each other, every machine
+ * asked together. A range over 3 days first asks date_list for the days that have data. With $budget seconds (web page) it stops when the time is up and reports the days left; run it
  * again to continue. last_download_web only moves up to the last day covered (cloud_mark_downloaded), only for a machine that
  * finished without errors, so a partial run never makes the next one skip data.
  */
@@ -353,9 +351,9 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
         $out[$d['sn']] = ['name' => $d['device_name'], 'received' => 0, 'added' => 0, 'unknown_pins' => [], 'errors' => [], 'complete' => true, 'left' => []];
     }
     $days = cloud_days($from, $to);
+    if ($cids) cloud_throttle();
     if (count($days) <= 3) foreach ($cids as $sn => $cid) $queue[$sn] = $days;
     elseif ($cids) {
-        cloud_throttle();
         $urls = [];
         foreach ($cids as $sn => $cid) $urls[$sn] = cloud_ds_dates_url($cid, $from, $to);
         foreach (cloud_ds_multi($urls) as $sn => $r) {
@@ -369,7 +367,6 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
             foreach ($queue as $sn => $left) { $out[$sn]['errors'][] = 'Belum selesai (batas waktu): ' . implode(', ', $left) . ' — klik Download lagi untuk melanjutkan'; $out[$sn]['complete'] = false; $out[$sn]['left'] = $left; }
             break;
         }
-        cloud_throttle();
         $now = date('YmdHis');
         $urls = $round = [];
         foreach ($queue as $sn => $left) { $round[$sn] = array_shift($queue[$sn]); $urls[$sn] = cloud_ds_url($cids[$sn], $round[$sn], cloud_token(), $now); }

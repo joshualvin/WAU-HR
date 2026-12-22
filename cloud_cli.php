@@ -3,10 +3,9 @@
 //   C:\xampp\php\php.exe C:\xampp\htdocs\WAU-HR\cloud_cli.php [days]
 // Downloads the scans that reached Fingerspot.io for every machine with a Cloud ID, through the free Fingerspot Personnel
 // API (key in config.php). Without [days] it starts at each machine's last covered day: normally today, so a run is one burst
-// of requests; after a night off or a failed run the next run catches up the missed days (a minute per day), at most 60 days
+// of requests; after a night off or a failed run the next run catches up the missed days, at most 60 days
 // back. With [days] it covers exactly the last [days] days.
-// Fingerspot allows one burst of requests a minute for the whole account: all machines are asked together, then the next day
-// waits a minute. Scans already stored are not re-added. Schedule: plain "cloud_cli.php" every 5 minutes, all day; outside the
+// Fingerspot allows one pull a minute for the whole account; one run is one pull. Scans already stored are not re-added. Schedule: plain "cloud_cli.php" every 5 minutes, all day; outside the
 // scan windows (07:00-10:30 and 14:00-19:30, Monday-Saturday, config 'fingerspot_windows'; all day on the 20th, the attendance
 // count day) it exits at once.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
