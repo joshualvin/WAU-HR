@@ -10,7 +10,8 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html { height: 100%; }
+body { min-height: 100%; }   /* not height: the sticky top bar would leave with the first screen on long pages */
 body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.45 var(--f); padding-top: env(safe-area-inset-top, 0px); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
@@ -451,9 +452,9 @@ body.railmini .rail .cid { display: none; }
 .fs td.num, .fs th.num { text-align: right; }
 .fs tr.hgroup th { height: 28px; padding-block: 0; text-align: center; vertical-align: middle; white-space: nowrap; }
 .fs tr.hsub th { top: 28px; }
-.fs td.fz, .fs th.fz { position: sticky; z-index: 2; }
-.fs th.fz { z-index: 3; }
-.fs td.fz-edge, .fs th.fz-edge { box-shadow: inset -2px 0 0 var(--line-strong); }
+.fs td.fz, .fs th.fz { position: sticky; z-index: 2; box-shadow: -1px 0 0 var(--seam, var(--bg)); }   /* covers the hairline a fractional column width leaves */
+.fs th.fz { z-index: 3; --seam: var(--canvas); }
+.fs td.fz-edge, .fs th.fz-edge { box-shadow: -1px 0 0 var(--seam, var(--bg)), inset -2px 0 0 var(--line-strong); }
 .fs td.gl, .fs th.gl { box-shadow: inset 2px 0 0 var(--line-strong); }
 .fs td.fz-edge.gl, .fs th.fz-edge.gl { box-shadow: inset 2px 0 0 var(--line-strong), inset -2px 0 0 var(--line-strong); }
 .fs .table-wrap td:last-child:has(.btn) { position: sticky; right: 0; box-shadow: -1px 0 0 var(--line); }   /* row buttons stay in reach when the grid is wider than its box */
@@ -461,7 +462,11 @@ body.railmini .rail .cid { display: none; }
 .fs td.miss { background: var(--bad-soft) !important; }
 .fs td.late, .fs td.early { color: var(--bad); font-weight: 600; }
 .fs td input, .fs td select { padding: 4px 6px !important; }
-.fs td select { max-width: 170px; }
+.fs td select { max-width: 130px; }
+.fs td:has(> input, > select) { padding-inline: 4px; }
+.fs .row > div:not(.card) { min-width: 0; }   /* recap and notes under a report: wrap long texts, scroll the rest */
+.fs .row > div:not(.card) .card { overflow-x: auto; margin-bottom: 16px; }
+.fs .row > div:not(.card) td { white-space: normal; }
 body.busy main { opacity: .55; pointer-events: none; }
 body.busy::after { content: "Memproses…"; position: fixed; left: 50%; top: 45%; transform: translateX(-50%); z-index: 90; padding: 12px 26px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 28, 45, .14); font-weight: 600; }
 @media (max-width: 860px) { .fs .table-wrap { max-height: none; } .fs .card { overflow-x: auto; } .fs .card.no-print { flex-wrap: wrap; } .fs .card.no-print > form { flex: 1 1 100% !important; } }

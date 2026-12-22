@@ -121,8 +121,8 @@ function page_footer()
       var n = +t.dataset.freeze; if (!n) return;
       var ref = t.rows[0]; for (var r = 0; r < t.rows.length; r++) { if (t.rows[r].querySelector('th') && t.rows[r].cells.length >= n) ref = t.rows[r]; }
       t.querySelectorAll('.fz').forEach(function (c) { c.style.left = ''; c.classList.remove('fz', 'fz-edge'); });
-      var lefts = [], base = ref.cells[0].offsetLeft;
-      for (var i = 0; i < n && i < ref.cells.length; i++) lefts[i] = ref.cells[i].offsetLeft - base;
+      var lefts = [], x = function (c) { return c.getBoundingClientRect().left; }, base = x(ref.cells[0]);   // exact widths: rounded ones leave slits between the columns
+      for (var i = 0; i < n && i < ref.cells.length; i++) lefts[i] = x(ref.cells[i]) - base;
       for (var r = 0; r < t.rows.length; r++) {
         var col = 0, cells = t.rows[r].cells;
         for (var c = 0; c < cells.length && col < n; c++) {
