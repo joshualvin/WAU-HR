@@ -58,7 +58,7 @@ function hris_attendance()
 /** The "Mesin" group of the menu: attendance machines and where their scans come in. */
 function hris_machines()
 {
-    return ['scans.php' => 'Data Scanlog', 'devices.php' => 'Daftar Mesin', 'cloud.php' => 'Download Fingerspot.io', 'sync.php' => 'Sinkron dari Program', 'ftm.php' => 'Sinkron FTM (kantor pusat)', 'gps.php' => 'Scan GPS (FiO)'];
+    return ['scans.php' => 'Data Scanlog', 'devices.php' => 'Daftar Mesin', 'cloud.php' => 'Download Fingerspot.io', 'sync.php' => 'Sinkron dari Program', 'gps.php' => 'Scan GPS (FiO)'];
 }
 
 /** Things waiting for HR: leave and overtime requests, reimbursements and profile changes (the bell in the top bar). */

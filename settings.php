@@ -33,7 +33,6 @@ $tabs = [
     'fingerspot' => ['Fingerspot', [
         ['cloud.php', 'Fingerspot.io (unduh scan)', 'Unduh scan dari cloud: Cloud ID mesin, jadwal unduh otomatis'],
         ['sync.php', 'Fingerspot Personnel (sinkron)', 'Sinkron data karyawan dengan Fingerspot Personnel'],
-        ['ftm.php', 'FTM kantor pusat', 'Tarik scan dari FTM di kantor pusat'],
         ['devices.php', 'Daftar mesin', 'Mesin absensi, scan terakhir, arsipkan mesin yang tidak dipakai'],
         ['gps.php', 'Scan GPS (FiO)', 'Absen lewat ponsel (Fingerspot Online) dan titik lokasinya'],
     ]],

@@ -38,6 +38,8 @@ The app adds two tables of its own to the database: `web_user` (sign-ins) and `w
 - Downloading scans from the machines and uploading employees to them stays in Fingerspot Personnel.
 
 ## Head-office scans from FTM (Fingerspot Time Management)
+Retired 22 Dec 2026: head office now scans on the Kantor machine (Fingerspot.io), the `ftm` database was deleted and the page is no longer in the menus. The scans already copied stay in `att_log`.
+
 - Head office scans on a machine managed by FTM, whose database `ftm` is on the same MySQL server (`ftm_db` in `config.php`, default `ftm`; `''` = off). FTM has its own PINs (Riko = 402 there, 9213 here).
 - **Mesin → Sinkron FTM (kantor pusat)** (`ftm.php`): map each FTM PIN to an employee once (suggested from the first name, e.g. Freddy → Fredy, Nugraheni → Heni, Januar → Yanuar; check and save), then sync a date range. Copied scans get the employee's PIN and sn `FTM` + the FTM machine (`FTM0` = manual corrections made in FTM). A sync replaces the copied scans of its range, so corrections and deletions in FTM come through. Attendance, reports, THR and payroll then include head office.
 - FTM scans carry only a PIN, never a name, and a PIN can be handed to someone new. Each pair has a **Berlaku sejak** (valid-from) date: scans on that PIN before it are not copied to the employee. The page suggests it where a PIN was idle for 6 months or more (e.g. PIN 501: scans to May 2019, then nothing until June 2024).
