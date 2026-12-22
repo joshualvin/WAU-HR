@@ -293,6 +293,17 @@ function cloud_ds_get($url)
     return $r['x'];
 }
 
+/**
+ * Store one scan unless this person already has one on this machine between $lo and $hi. Returns 1 when added, else 0.
+ * The Excel export has no seconds and the API does, so the same scan can arrive as 08:55:00 and as 08:55:23.
+ */
+function cloud_add_scan($sn, $pin, $when, $verify, $type, $work, $lo, $hi)
+{
+    return q('INSERT IGNORE INTO att_log (sn, scan_date, pin, verifymode, inoutmode, reserved, work_code, att_id)
+              SELECT ?, ?, ?, ?, ?, 0, ?, 0 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM att_log WHERE sn = ? AND pin = ? AND scan_date BETWEEN ? AND ?)',
+        [$sn, $when, $pin, $verify, $type, $work, $sn, $pin, $lo, $hi])->rowCount();
+}
+
 /** The day-list URL of a device: date_list/{key}/{cloud}/{from}/{to+1} (the end day is exclusive on the server). */
 function cloud_ds_dates_url($cloudId, $from, $to)
 {
@@ -339,7 +350,6 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
     // a "last download" in the future was written by a server clock that ran ahead; forget it so the days get fetched again
     q('UPDATE device SET last_download_web = NULL WHERE last_download_web > ?', [date('Y-m-d')]);
     $known = array_flip(q('SELECT pegawai_pin FROM pegawai')->fetchAll(PDO::FETCH_COLUMN));
-    $ins = db()->prepare('INSERT IGNORE INTO att_log (sn, scan_date, pin, verifymode, inoutmode, reserved, work_code, att_id) VALUES (?, ?, ?, ?, ?, 0, ?, 0)');
     $out = [];
     $cids = [];    // sn => cloud id
     $queue = [];   // sn => days still to fetch
@@ -383,8 +393,8 @@ function cloud_download($from, $to, $sns = [], $gps = false, $budget = 0)
             }
             foreach ($rows as $row) {
                 $out[$sn]['received']++;
-                $ins->execute([$sn, $row['scan_date'], $row['pin'], $row['verify'], $row['type_id'], $row['work_code']]);
-                $out[$sn]['added'] += $ins->rowCount();
+                $imported = substr($row['scan_date'], 0, 16) . ':00';
+                $out[$sn]['added'] += cloud_add_scan($sn, $row['pin'], $row['scan_date'], $row['verify'], $row['type_id'], $row['work_code'], $imported, $imported);
                 if (!isset($known[$row['pin']])) $out[$sn]['unknown_pins'][$row['pin']] = true;
             }
         }
@@ -499,7 +509,6 @@ function cloud_import_xlsx($path)
     foreach (['cloud', 'pin', 'date'] as $need) if (!isset($col[$need])) throw new Exception('Kolom wajib tidak ada: Cloud ID, PIN, dan tanggal scan.');
     $map = q("SELECT UPPER(cloud_id) c, sn FROM device WHERE cloud_id <> ''")->fetchAll(PDO::FETCH_KEY_PAIR);
     $known = array_flip(q('SELECT pegawai_pin FROM pegawai')->fetchAll(PDO::FETCH_COLUMN));
-    $ins = db()->prepare('INSERT IGNORE INTO att_log (sn, scan_date, pin, verifymode, inoutmode, reserved, work_code, att_id) VALUES (?, ?, ?, ?, ?, 0, 0, 0)');
     $res = ['name' => basename($path), 'received' => 0, 'added' => 0, 'unknown_pins' => [], 'unknown_cloud' => [], 'errors' => []];
     foreach (array_slice($rows, $h + 1) as $r) {
         $cloud = strtoupper(trim(isset($r[$col['cloud']]) ? $r[$col['cloud']] : ''));
@@ -511,9 +520,9 @@ function cloud_import_xlsx($path)
         if (!isset($map[$cloud])) { $res['unknown_cloud'][$cloud] = true; continue; }
         if ($pin === '' || $when === '') continue;
         $res['received']++;
-        $ins->execute([$map[$cloud], $when, $pin, isset($col['verify']) && is_numeric($r[$col['verify']] ?? '') ? (int)$r[$col['verify']] : 1,
-                       xlsx_status(isset($col['status']) ? ($r[$col['status']] ?? '') : '')]);
-        $res['added'] += $ins->rowCount();
+        $minute = substr($when, 0, 16);
+        $res['added'] += cloud_add_scan($map[$cloud], $pin, $when, isset($col['verify']) && is_numeric($r[$col['verify']] ?? '') ? (int)$r[$col['verify']] : 1,
+            xlsx_status(isset($col['status']) ? ($r[$col['status']] ?? '') : ''), 0, "$minute:00", "$minute:59");
         if (!isset($known[$pin])) $res['unknown_pins'][$pin] = true;
     }
     $res['unknown_pins'] = array_keys($res['unknown_pins']);

@@ -47,7 +47,7 @@ The app adds two tables of its own to the database: `web_user` (sign-ins) and `w
 ## Download from fingerspot.io (Personnel API)
 - **Mesin → Download Fingerspot.io** (`cloud.php`) uses the free API of the Fingerspot Personnel program. Put the "API Key untuk Fingerspot Personnel" in `config.php` as `fingerspot_api_key`. No API SDK subscription is needed.
 - The date is the day scans **reached** Fingerspot.io (they can be older). Fingerspot.io keeps 60 days and allows one pull a minute; a pull covers all machines and all days of the range. If it still runs out of time, the next click goes on where it stopped.
-- A machine that is offline keeps its scans; nothing can be downloaded until it sends them. The same page also imports the Excel export (Laporan → Absensi Perangkat).
+- A machine that is offline keeps its scans; nothing can be downloaded until it sends them. The same page also imports the Excel export (Laporan → Absensi Perangkat). It can hold scans the API does not give. The export has no seconds, so a scan already stored for the same person, machine and minute is skipped.
 - **Scan GPS App FiO** (needs the AddOn "API SDK scan GPS App FiO"): attendance from the FiO phone app comes in as scans of machine `FIO` and with location, address and phone in `web_gps_scan`. **Mesin → Scan GPS (FiO)** (`gps.php`) lists them with a map link and checks them against **geofences** (offices / sites with a radius): inside shows the place and distance, outside is flagged.
 - Automatic: Task Scheduler `C:\xampp\php\php.exe C:\xampp\htdocs\WAU-HR\cloud_cli.php` every 5 minutes. It works 07:00-10:30 and 14:00-19:30, Monday-Saturday, and all day on the 20th; missed days are caught up.
 
