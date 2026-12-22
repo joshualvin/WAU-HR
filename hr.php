@@ -269,59 +269,6 @@ if ($m === 'home'):
           <div><i class="dot" style="background:var(--primary)"></i><a href="payroll.php?p=reimburse">Reimbursement</a><span class="n"><?= $rbPend ?></span><span class="p"></span></div></div></div>
         <div class="wfoot"><a href="hr.php?m=timeoff">Tinjau ›</a></div></div>
     </div>
-    <div class="card" style="padding:14px 22px">
-      <form method="get" class="overview-bar"><input type="hidden" name="m" value="home"><input type="hidden" name="off" value="<?= h(get('off')) ?>">
-        <b>Ringkasan karyawan</b>
-        <span class="muted"><b style="color:var(--ink)"><?= count($scope) ?></b> aktif · <b style="color:var(--ink)"><?= $thisMonth['joined'] ?></b> baru bulan ini · <b style="color:var(--ink)"><?= $thisMonth['left'] ?></b> keluar bulan ini</span>
-        <label class="muted">Departemen <select name="dep" onchange="this.form.submit()"><option value="">Semua</option><?php foreach (lookup('pembagian2') as $id => $name): ?><option value="<?= (int)$id ?>"<?= (int)$id === $depF ? ' selected' : '' ?>><?= h($name) ?></option><?php endforeach; ?></select></label></form>
-    </div>
-    <div class="grid4">
-      <div class="card widget"><div class="wbody"><h2>Status kepegawaian</h2><?= $segList($hStatus) ?></div><div class="wfoot"><a href="hr.php?m=employees&status=1">Lihat karyawan ›</a></div></div>
-      <div class="card widget"><div class="wbody"><h2>Masa kerja</h2>
-        <?php $hMax = max(1, max($hService)); ?><div class="hist"><?php foreach ($hService as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="height:<?= max(2, 100 * $n / $hMax) ?>%"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
-        <div class="wfoot muted">Dari tanggal mulai bekerja</div></div>
-      <div class="card widget"><div class="wbody"><h2>Level jabatan</h2><?= $segList($hJab) ?></div><div class="wfoot"><a href="master.php?t=pembagian1">Atur urutan jabatan ›</a></div></div>
-      <div class="card widget"><div class="wbody"><h2>Keragaman gender</h2>
-        <div class="donut" style="background:<?= h(home_conic($hGender)) ?>"><span><?= array_sum($hGender) ?></span></div>
-        <div class="kv"><?php $gi = 0; foreach ($hGender as $label => $n): $col = home_palette()[$gi++]; ?><div><i class="dot" style="background:<?= $col ?>"></i><span><?= h($label) ?></span><span class="n"><?= $n ?></span><span class="p"><?= home_pct($n, array_sum($hGender)) ?>%</span></div><?php endforeach; ?></div></div>
-        <div class="wfoot muted">Karyawan aktif<?= $depF ? ' di departemen ini' : '' ?></div></div>
-    </div>
-    <div class="grid4">
-      <div class="card widget"><div class="wbody"><h2>Usia</h2>
-        <div style="font-size:32px;font-weight:600"><?= $hAge['avg'] === null ? '—' : str_replace('.', ',', (string)$hAge['avg']) ?> <span class="muted" style="font-size:14px;font-weight:400">tahun rata-rata</span></div>
-        <?php $aMax = max(1, max($hAge['buckets'])); ?><div class="hist" style="height:90px"><?php foreach ($hAge['buckets'] as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="height:<?= max(2, 100 * $n / $aMax) ?>%<?= $label === 'Belum diisi' ? ';background:#8b97a7' : '' ?>"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
-        <div class="wfoot muted">Dari tanggal lahir</div></div>
-      <div class="card widget"><div class="wbody"><h2>Pendidikan</h2><?= $hEdu ? $segList($hEdu) : '<div class="muted">Belum ada data.</div>' ?></div><div class="wfoot muted">Dari data pribadi karyawan</div></div>
-      <div class="card widget"><div class="wbody"><h2>Agama</h2><?= $hRel ? $segList($hRel) : '<div class="muted">Belum ada data.</div>' ?></div><div class="wfoot muted">Dari data pribadi karyawan</div></div>
-      <div class="card widget"><div class="wbody"><h2>Turnover bulanan</h2>
-        <?php $tMax = max(1, max(array_merge([1], array_column($hTurn, 'joined'), array_column($hTurn, 'left')))); ?>
-        <div class="hist" style="height:110px"><?php foreach ($hTurn as $t): ?><div class="hbar" title="<?= h($t['ym']) ?>: <?= $t['joined'] ?> masuk, <?= $t['left'] ?> keluar, turnover <?= str_replace('.', ',', (string)$t['rate']) ?>%">
-          <span class="hv"><?= $t['left'] ?></span><i style="height:<?= max(2, 100 * $t['left'] / $tMax) ?>%;background:var(--bad)"></i><small><?= h(substr($t['ym'], 5)) ?>/<?= h(substr($t['ym'], 2, 2)) ?></small></div><?php endforeach; ?></div>
-        <div class="kv"><div><i class="dot" style="background:var(--bad)"></i><span>Keluar bulan ini</span><span class="n"><?= $thisMonth['left'] ?></span><span class="p"><?= str_replace('.', ',', (string)$thisMonth['rate']) ?>%</span></div>
-          <div><i class="dot" style="background:var(--primary)"></i><span>Masuk bulan ini</span><span class="n"><?= $thisMonth['joined'] ?></span><span class="p"></span></div></div></div>
-        <div class="wfoot muted">6 bulan terakhir · batang = karyawan keluar</div></div>
-    </div>
-    <div class="grid4">
-      <div class="card widget"><div class="wbody"><h2>Ulang tahun bulan ini</h2><div class="list">
-        <?php foreach (array_slice($bdays, 0, 4) as $p): ?><div class="li"><span class="avatar"><?= h(initials($p['pegawai_nama'])) ?></span><div class="meta"><b><?= h($p['pegawai_nama']) ?></b><small><?= date('d-m', strtotime($p['tgl_lahir'])) ?></small></div></div><?php endforeach; ?>
-        <?php if (!$bdays): ?><div class="muted">Tidak ada (atau tanggal lahir belum diisi).</div><?php endif; ?></div></div></div>
-      <div class="card widget"><div class="wbody"><h2>Karyawan baru (90 hari)</h2><div class="list">
-        <?php foreach (array_slice($news, 0, 4) as $p): ?><div class="li"><span class="avatar"><?= h(initials($p['pegawai_nama'])) ?></span><div class="meta"><b><?= h($p['pegawai_nama']) ?></b><small>mulai <?= date('d-m-Y', strtotime($p['tgl_mulai_kerja'])) ?></small></div></div><?php endforeach; ?>
-        <?php if (!$news): ?><div class="muted">Tidak ada.</div><?php endif; ?></div></div></div>
-    <?php $mFirst = calendar_month(get('cal'), $today); $mLast = date('Y-m-t', strtotime($mFirst));
-          $mHol = []; foreach (q('SELECT libur_tgl, libur_keterangan, libur_status FROM libur WHERE libur_tgl BETWEEN ? AND ? ORDER BY libur_tgl', [$mFirst, $mLast]) as $r) $mHol[$r['libur_tgl']] = $r;
-          $mNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-          $mUp = q('SELECT libur_tgl, libur_keterangan, libur_status FROM libur WHERE libur_tgl >= ? ORDER BY libur_tgl LIMIT 6', [$today])->fetchAll(); ?>
-      <div class="card widget"><div class="wbody"><h2>Kalender <span class="side"><a href="hr.php?cal=<?= h(date('Y-m', strtotime($mFirst . ' -1 month'))) ?>" aria-label="Bulan sebelumnya">‹</a> <?= $mNames[(int)date('n', strtotime($mFirst))] ?> <?= date('Y', strtotime($mFirst)) ?> <a href="hr.php?cal=<?= h(date('Y-m', strtotime($mFirst . ' +1 month'))) ?>" aria-label="Bulan berikutnya">›</a></span></h2>
-        <table class="mcal"><thead><tr><?php foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $dn): ?><th><?= $dn ?></th><?php endforeach; ?></tr></thead><tbody>
-          <?php foreach (calendar_weeks($mFirst) as $week): ?><tr><?php foreach ($week as $i => $d): $in = $d >= $mFirst && $d <= $mLast; $hol = $in && isset($mHol[$d]) ? $mHol[$d] : null; ?>
-            <td class="<?= $in ? '' : 'out' ?><?= $d === $today ? ' today' : '' ?><?= $hol ? ($hol['libur_status'] == 1 ? ' hol' : ' cb') : '' ?><?= $i === 6 && $in ? ' sun' : '' ?>"<?= $hol ? ' title="' . h($hol['libur_keterangan']) . '"' : '' ?>><span><?= (int)date('j', strtotime($d)) ?></span></td>
-          <?php endforeach; ?></tr><?php endforeach; ?></tbody></table></div>
-        <div class="wfoot mcal-lg"><span><i style="background:var(--bad)"></i>libur nasional</span> <span><i style="background:var(--warn)"></i>cuti bersama</span> <a href="calendar.php?ym=<?= h(date('Y-m', strtotime($mFirst))) ?>">Kalender lengkap ›</a></div></div>
-      <div class="card widget"><div class="wbody"><h2>Hari libur berikutnya</h2><div class="list">
-        <?php foreach ($mUp as $u): $days = (int)round((strtotime($u['libur_tgl']) - strtotime($today)) / 86400); ?><div class="li"><div class="meta"><b style="color:<?= $u['libur_status'] == 1 ? 'var(--bad)' : 'var(--warn)' ?>"><?= h($u['libur_keterangan']) ?></b><small><?= h(fmt_date($u['libur_tgl'])) ?> · <?= $days === 0 ? 'hari ini' : $days . ' hari lagi' ?></small></div></div><?php endforeach; ?>
-        <?php if (!$mUp): ?><div class="muted">Belum ada hari libur. <a href="holidays.php">Isi dari kalender pemerintah</a>.</div><?php endif; ?></div></div></div>
-    </div>
     <?php $anns = current_announcements($today, 5); $taskCount = count($pending) + $otPend + $rbPend + count($profileReqs); ?>
     <div class="card tabcard">
       <div class="tabs" id="hometabs">
@@ -363,6 +310,59 @@ if ($m === 'home'):
         <a href="manual.php"><?= hris_icon('clock') ?> Revisi Scan Manual</a>
         <a href="missing.php"><?= hris_icon('clock') ?> Scan Tidak Lengkap</a>
         <a href="report.php?tab=kartushift"><?= hris_icon('report') ?> Kartu Shift</a></div>
+    </div>
+    <div class="grid4">
+    <?php $mFirst = calendar_month(get('cal'), $today); $mLast = date('Y-m-t', strtotime($mFirst));
+          $mHol = []; foreach (q('SELECT libur_tgl, libur_keterangan, libur_status FROM libur WHERE libur_tgl BETWEEN ? AND ? ORDER BY libur_tgl', [$mFirst, $mLast]) as $r) $mHol[$r['libur_tgl']] = $r;
+          $mNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          $mUp = q('SELECT libur_tgl, libur_keterangan, libur_status FROM libur WHERE libur_tgl >= ? ORDER BY libur_tgl LIMIT 6', [$today])->fetchAll(); ?>
+      <div class="card widget"><div class="wbody"><h2>Kalender <span class="side"><a href="hr.php?cal=<?= h(date('Y-m', strtotime($mFirst . ' -1 month'))) ?>" aria-label="Bulan sebelumnya">‹</a> <?= $mNames[(int)date('n', strtotime($mFirst))] ?> <?= date('Y', strtotime($mFirst)) ?> <a href="hr.php?cal=<?= h(date('Y-m', strtotime($mFirst . ' +1 month'))) ?>" aria-label="Bulan berikutnya">›</a></span></h2>
+        <table class="mcal"><thead><tr><?php foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $dn): ?><th><?= $dn ?></th><?php endforeach; ?></tr></thead><tbody>
+          <?php foreach (calendar_weeks($mFirst) as $week): ?><tr><?php foreach ($week as $i => $d): $in = $d >= $mFirst && $d <= $mLast; $hol = $in && isset($mHol[$d]) ? $mHol[$d] : null; ?>
+            <td class="<?= $in ? '' : 'out' ?><?= $d === $today ? ' today' : '' ?><?= $hol ? ($hol['libur_status'] == 1 ? ' hol' : ' cb') : '' ?><?= $i === 6 && $in ? ' sun' : '' ?>"<?= $hol ? ' title="' . h($hol['libur_keterangan']) . '"' : '' ?>><span><?= (int)date('j', strtotime($d)) ?></span></td>
+          <?php endforeach; ?></tr><?php endforeach; ?></tbody></table></div>
+        <div class="wfoot mcal-lg"><span><i style="background:var(--bad)"></i>libur nasional</span> <span><i style="background:var(--warn)"></i>cuti bersama</span> <a href="calendar.php?ym=<?= h(date('Y-m', strtotime($mFirst))) ?>">Kalender lengkap ›</a></div></div>
+      <div class="card widget"><div class="wbody"><h2>Hari libur berikutnya</h2><div class="list">
+        <?php foreach ($mUp as $u): $days = (int)round((strtotime($u['libur_tgl']) - strtotime($today)) / 86400); ?><div class="li"><div class="meta"><b style="color:<?= $u['libur_status'] == 1 ? 'var(--bad)' : 'var(--warn)' ?>"><?= h($u['libur_keterangan']) ?></b><small><?= h(fmt_date($u['libur_tgl'])) ?> · <?= $days === 0 ? 'hari ini' : $days . ' hari lagi' ?></small></div></div><?php endforeach; ?>
+        <?php if (!$mUp): ?><div class="muted">Belum ada hari libur. <a href="holidays.php">Isi dari kalender pemerintah</a>.</div><?php endif; ?></div></div></div>
+      <div class="card widget"><div class="wbody"><h2>Ulang tahun bulan ini</h2><div class="list">
+        <?php foreach (array_slice($bdays, 0, 4) as $p): ?><div class="li"><span class="avatar"><?= h(initials($p['pegawai_nama'])) ?></span><div class="meta"><b><?= h($p['pegawai_nama']) ?></b><small><?= date('d-m', strtotime($p['tgl_lahir'])) ?></small></div></div><?php endforeach; ?>
+        <?php if (!$bdays): ?><div class="muted">Tidak ada (atau tanggal lahir belum diisi).</div><?php endif; ?></div></div></div>
+      <div class="card widget"><div class="wbody"><h2>Karyawan baru (90 hari)</h2><div class="list">
+        <?php foreach (array_slice($news, 0, 4) as $p): ?><div class="li"><span class="avatar"><?= h(initials($p['pegawai_nama'])) ?></span><div class="meta"><b><?= h($p['pegawai_nama']) ?></b><small>mulai <?= date('d-m-Y', strtotime($p['tgl_mulai_kerja'])) ?></small></div></div><?php endforeach; ?>
+        <?php if (!$news): ?><div class="muted">Tidak ada.</div><?php endif; ?></div></div></div>
+    </div>
+    <div class="card" id="ringkasan" style="padding:14px 22px;scroll-margin-top:76px">
+      <form method="get" action="hr.php#ringkasan" class="overview-bar"><input type="hidden" name="m" value="home"><input type="hidden" name="off" value="<?= h(get('off')) ?>">
+        <b>Ringkasan karyawan</b>
+        <span class="muted"><b style="color:var(--ink)"><?= count($scope) ?></b> aktif · <b style="color:var(--ink)"><?= $thisMonth['joined'] ?></b> baru bulan ini · <b style="color:var(--ink)"><?= $thisMonth['left'] ?></b> keluar bulan ini</span>
+        <label class="muted">Departemen <select name="dep" onchange="this.form.submit()"><option value="">Semua</option><?php foreach (lookup('pembagian2') as $id => $name): ?><option value="<?= (int)$id ?>"<?= (int)$id === $depF ? ' selected' : '' ?>><?= h($name) ?></option><?php endforeach; ?></select></label></form>
+    </div>
+    <div class="grid4">
+      <div class="card widget"><div class="wbody"><h2>Status kepegawaian</h2><?= $segList($hStatus) ?></div><div class="wfoot"><a href="hr.php?m=employees&status=1">Lihat karyawan ›</a></div></div>
+      <div class="card widget"><div class="wbody"><h2>Level jabatan</h2><?= $segList($hJab) ?></div><div class="wfoot"><a href="master.php?t=pembagian1">Atur urutan jabatan ›</a></div></div>
+      <div class="card widget"><div class="wbody"><h2>Masa kerja</h2>
+        <?php $hMax = max(1, max($hService)); ?><div class="hist"><?php foreach ($hService as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="height:<?= max(2, 100 * $n / $hMax) ?>%"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
+        <div class="wfoot muted">Dari tanggal mulai bekerja</div></div>
+      <div class="card widget"><div class="wbody"><h2>Turnover bulanan</h2>
+        <?php $tMax = max(1, max(array_merge([1], array_column($hTurn, 'joined'), array_column($hTurn, 'left')))); ?>
+        <div class="hist" style="height:110px"><?php foreach ($hTurn as $t): ?><div class="hbar" title="<?= h($t['ym']) ?>: <?= $t['joined'] ?> masuk, <?= $t['left'] ?> keluar, turnover <?= str_replace('.', ',', (string)$t['rate']) ?>%">
+          <span class="hv"><?= $t['left'] ?></span><i style="height:<?= max(2, 100 * $t['left'] / $tMax) ?>%;background:var(--bad)"></i><small><?= h(substr($t['ym'], 5)) ?>/<?= h(substr($t['ym'], 2, 2)) ?></small></div><?php endforeach; ?></div>
+        <div class="kv"><div><i class="dot" style="background:var(--bad)"></i><span>Keluar bulan ini</span><span class="n"><?= $thisMonth['left'] ?></span><span class="p"><?= str_replace('.', ',', (string)$thisMonth['rate']) ?>%</span></div>
+          <div><i class="dot" style="background:var(--primary)"></i><span>Masuk bulan ini</span><span class="n"><?= $thisMonth['joined'] ?></span><span class="p"></span></div></div></div>
+        <div class="wfoot muted">6 bulan terakhir · batang = karyawan keluar</div></div>
+    </div>
+    <div class="grid4">
+      <div class="card widget"><div class="wbody"><h2>Keragaman gender</h2>
+        <div class="donut" style="background:<?= h(home_conic($hGender)) ?>"><span><?= array_sum($hGender) ?></span></div>
+        <div class="kv"><?php $gi = 0; foreach ($hGender as $label => $n): $col = home_palette()[$gi++]; ?><div><i class="dot" style="background:<?= $col ?>"></i><span><?= h($label) ?></span><span class="n"><?= $n ?></span><span class="p"><?= home_pct($n, array_sum($hGender)) ?>%</span></div><?php endforeach; ?></div></div>
+        <div class="wfoot muted">Karyawan aktif<?= $depF ? ' di departemen ini' : '' ?></div></div>
+      <div class="card widget"><div class="wbody"><h2>Usia</h2>
+        <div style="font-size:32px;font-weight:600"><?= $hAge['avg'] === null ? '—' : str_replace('.', ',', (string)$hAge['avg']) ?> <span class="muted" style="font-size:14px;font-weight:400">tahun rata-rata</span></div>
+        <?php $aMax = max(1, max($hAge['buckets'])); ?><div class="hist" style="height:90px"><?php foreach ($hAge['buckets'] as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="height:<?= max(2, 100 * $n / $aMax) ?>%<?= $label === 'Belum diisi' ? ';background:#8b97a7' : '' ?>"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
+        <div class="wfoot muted">Dari tanggal lahir</div></div>
+      <div class="card widget"><div class="wbody"><h2>Pendidikan</h2><?= $hEdu ? $segList($hEdu) : '<div class="muted">Belum ada data.</div>' ?></div><div class="wfoot muted">Dari data pribadi karyawan</div></div>
+      <div class="card widget"><div class="wbody"><h2>Agama</h2><?= $hRel ? $segList($hRel) : '<div class="muted">Belum ada data.</div>' ?></div><div class="wfoot muted">Dari data pribadi karyawan</div></div>
     </div>
   </div>
 <?php
