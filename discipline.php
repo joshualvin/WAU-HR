@@ -18,7 +18,7 @@ if (get('print') !== '') {
     if (!$w || (!$admin && (!$emp || $emp['id'] !== (int)$w['pegawai_id']))) { http_response_code(404); exit('Surat tidak ditemukan.'); }
     $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
     ?><!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="assets/logo.png">
 <title><?= h(warning_levels()[$w['level']]) ?> <?= h($w['pegawai_nama']) ?></title>
 <style>
   body { font: 14px/1.6 Georgia, "Times New Roman", serif; color: #1d2129; background: #f6f7f9; margin: 0; padding: 24px 12px; }

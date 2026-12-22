@@ -38,7 +38,7 @@ function fmt_long_date($d)
 if (get('print') !== '') {
     $l = q('SELECT * FROM web_letter WHERE id = ?', [(int)get('print')])->fetch();
     if (!$l) { http_response_code(404); exit('Surat tidak ditemukan.'); }
-    ?><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= h($l['title']) ?></title>
+    ?><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="assets/logo.png"><title><?= h($l['title']) ?></title>
 <style>body{font:14px/1.7 Georgia,"Times New Roman",serif;color:#1d2129;background:#f6f7f9;margin:0;padding:24px 12px}.doc{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e2e5ea;border-radius:8px;padding:40px 48px}
 .head{text-align:center;border-bottom:2px solid #1d2129;padding-bottom:10px;margin-bottom:18px}.head b{font-size:18px;letter-spacing:.04em}h1{text-align:center;font-size:16px;margin:0;text-decoration:underline;text-transform:uppercase}
 .no{text-align:center;margin-bottom:22px}.body{white-space:pre-line}.sign{margin-top:40px;margin-left:auto;width:240px;text-align:center}.btn{padding:7px 14px;border:1px solid #cfd4dc;border-radius:6px;background:#fff;cursor:pointer;font:13px system-ui}

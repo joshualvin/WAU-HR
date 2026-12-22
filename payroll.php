@@ -759,7 +759,7 @@ elseif ($p === 'settle'):
         $dt = json_decode($st['detail'], true); $c = $dt['calc']; $in = $dt['in'];
         if (get('print')):
             $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan'; ?><!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Penyelesaian <?= h($st['pegawai_nama']) ?></title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="assets/logo.png"><title>Penyelesaian <?= h($st['pegawai_nama']) ?></title>
 <style>body{font:13px/1.5 system-ui,sans-serif;color:#232933;background:#f6f7f9;margin:0;padding:24px 12px}.doc{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e2e5ea;border-radius:8px;padding:28px 32px}
 h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}td{padding:5px 0;border-bottom:1px solid #eef1f6}td.n{text-align:right;white-space:nowrap}.tot td{font-weight:700}
 .muted{color:#626b79}.sign{display:flex;justify-content:space-between;margin-top:36px;text-align:center}.btn{padding:7px 14px;border:1px solid #cfd4dc;border-radius:6px;background:#fff;cursor:pointer}

@@ -34,7 +34,7 @@ $labels = [
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="assets/logo.png">
 <title>Bukti potong PPh 21 <?= $year ?></title>
 <style>
   body { font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #232933; background: #f6f7f9; margin: 0; padding: 24px 12px; }
