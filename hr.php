@@ -239,6 +239,36 @@ if ($m === 'home'):
         <a class="chip" href="report.php">Laporan</a>
       </div>
     </div>
+    <div class="grid4 three">
+      <div class="card widget"><div class="wbody"><h2>Kehadiran hari ini</h2>
+        <div class="stack"><i style="width:<?= 100 * ($c['ok'] + $c['incomplete']) / $total ?>%;background:var(--ok)"></i><i style="width:<?= 100 * $c['leave'] / $total ?>%;background:var(--off)"></i><i style="width:<?= 100 * $c['absent'] / $total ?>%;background:var(--bad)"></i></div>
+        <div class="kv">
+          <div><i class="dot" style="background:var(--ok)"></i><span>Hadir</span><span class="n"><?= $c['ok'] + $c['incomplete'] ?></span><span class="p"><?= $late ?> telat</span></div>
+          <div><i class="dot" style="background:var(--off)"></i><span>Cuti / izin</span><span class="n"><?= $c['leave'] ?></span><span class="p"></span></div>
+          <div><i class="dot" style="background:var(--bad)"></i><span>Belum / tidak scan</span><span class="n"><?= $c['absent'] ?></span><span class="p"></span></div>
+          <div><i class="dot" style="background:var(--line)"></i><span>Libur</span><span class="n"><?= $c['off'] ?></span><span class="p"></span></div>
+        </div></div><div class="wfoot"><a href="hr.php?m=attendance">Lihat kehadiran ›</a></div></div>
+      <?php require_once __DIR__ . '/inc/gudang.php';
+            $gs = gudang_scans($today, $today);
+            $expectOpen = isset($CONFIG['gudang_expect_open']) ? $CONFIG['gudang_expect_open'] : '08:00';
+            $gst = gudang_state(isset($gs['days'][$today]['t']) ? $gs['days'][$today]['t'] : [], date('H:i'), $expectOpen);
+            $sun = date('N') == 7; ?>
+      <div class="card widget"><div class="wbody"><h2>Gudang hari ini</h2>
+        <?php if ($sun): ?><div style="font-size:22px;font-weight:600;color:var(--muted)">Libur</div>
+        <?php elseif ($gst['open']): ?><div style="font-size:32px;font-weight:600;color:var(--ok)">Buka <?= h($gst['open']) ?></div>
+          <div class="muted"><?= $gst['close'] ? 'Tutup ' . h($gst['close']) . ' · ' : '' ?>dibuka <?= h($gs['days'][$today]['who']) ?> di <?= h(implode(', ', array_keys($gs['days'][$today]['m']))) ?></div>
+        <?php else: ?><div style="font-size:26px;font-weight:600;color:<?= $gst['state'] === 'late' ? 'var(--bad)' : 'var(--muted)' ?>"><?= $gst['state'] === 'late' ? 'Belum buka' : 'Belum ada scan' ?></div>
+          <div class="muted">Belum ada scan pembuka gudang (Kabag atau penggantinya) di mesin Margo<?= $gst['state'] === 'late' ? ' (lewat ' . h($expectOpen) . ')' : '' ?>.</div><?php endif; ?>
+      </div><div class="wfoot"><a href="hr.php?m=report&tab=gudang">Lihat jam gudang ›</a></div></div>
+      <?php $otPend = (int)q('SELECT COUNT(*) FROM web_overtime WHERE status = ?', [CLAIM_PENDING])->fetchColumn();
+            $rbPend = (int)q('SELECT COUNT(*) FROM web_reimburse WHERE status = ?', [CLAIM_PENDING])->fetchColumn(); ?>
+      <div class="card widget"><div class="wbody"><h2>Menunggu persetujuan</h2>
+        <div style="font-size:32px;font-weight:600"><?= count($pending) + $otPend + $rbPend ?></div>
+        <div class="kv"><div><i class="dot" style="background:var(--off)"></i><a href="hr.php?m=timeoff">Cuti / izin</a><span class="n"><?= count($pending) ?></span><span class="p"></span></div>
+          <div><i class="dot" style="background:var(--warn)"></i><a href="hr.php?m=overtime">Lembur</a><span class="n"><?= $otPend ?></span><span class="p"></span></div>
+          <div><i class="dot" style="background:var(--primary)"></i><a href="payroll.php?p=reimburse">Reimbursement</a><span class="n"><?= $rbPend ?></span><span class="p"></span></div></div></div>
+        <div class="wfoot"><a href="hr.php?m=timeoff">Tinjau ›</a></div></div>
+    </div>
     <div class="card" style="padding:14px 22px">
       <form method="get" class="overview-bar"><input type="hidden" name="m" value="home"><input type="hidden" name="off" value="<?= h(get('off')) ?>">
         <b>Ringkasan karyawan</b>
@@ -272,46 +302,16 @@ if ($m === 'home'):
         <div class="wfoot muted">6 bulan terakhir · batang = karyawan keluar</div></div>
     </div>
     <div class="grid4">
-      <div class="card widget"><div class="wbody"><h2>Kehadiran hari ini</h2>
-        <div class="stack"><i style="width:<?= 100 * ($c['ok'] + $c['incomplete']) / $total ?>%;background:var(--ok)"></i><i style="width:<?= 100 * $c['leave'] / $total ?>%;background:var(--off)"></i><i style="width:<?= 100 * $c['absent'] / $total ?>%;background:var(--bad)"></i></div>
-        <div class="kv">
-          <div><i class="dot" style="background:var(--ok)"></i><span>Hadir</span><span class="n"><?= $c['ok'] + $c['incomplete'] ?></span><span class="p"><?= $late ?> telat</span></div>
-          <div><i class="dot" style="background:var(--off)"></i><span>Cuti / izin</span><span class="n"><?= $c['leave'] ?></span><span class="p"></span></div>
-          <div><i class="dot" style="background:var(--bad)"></i><span>Belum / tidak scan</span><span class="n"><?= $c['absent'] ?></span><span class="p"></span></div>
-          <div><i class="dot" style="background:var(--line)"></i><span>Libur</span><span class="n"><?= $c['off'] ?></span><span class="p"></span></div>
-        </div></div><div class="wfoot"><a href="hr.php?m=attendance">Lihat kehadiran ›</a></div></div>
-      <?php require_once __DIR__ . '/inc/gudang.php';
-            $gs = gudang_scans($today, $today);
-            $expectOpen = isset($CONFIG['gudang_expect_open']) ? $CONFIG['gudang_expect_open'] : '08:00';
-            $gst = gudang_state(isset($gs['days'][$today]['t']) ? $gs['days'][$today]['t'] : [], date('H:i'), $expectOpen);
-            $sun = date('N') == 7; ?>
-      <div class="card widget"><div class="wbody"><h2>Gudang hari ini</h2>
-        <?php if ($sun): ?><div style="font-size:22px;font-weight:600;color:var(--muted)">Libur</div>
-        <?php elseif ($gst['open']): ?><div style="font-size:32px;font-weight:600;color:var(--ok)">Buka <?= h($gst['open']) ?></div>
-          <div class="muted"><?= $gst['close'] ? 'Tutup ' . h($gst['close']) . ' · ' : '' ?>dibuka <?= h($gs['days'][$today]['who']) ?> di <?= h(implode(', ', array_keys($gs['days'][$today]['m']))) ?></div>
-        <?php else: ?><div style="font-size:26px;font-weight:600;color:<?= $gst['state'] === 'late' ? 'var(--bad)' : 'var(--muted)' ?>"><?= $gst['state'] === 'late' ? 'Belum buka' : 'Belum ada scan' ?></div>
-          <div class="muted">Belum ada scan pembuka gudang (Kabag atau penggantinya) di mesin Margo<?= $gst['state'] === 'late' ? ' (lewat ' . h($expectOpen) . ')' : '' ?>.</div><?php endif; ?>
-      </div><div class="wfoot"><a href="hr.php?m=report&tab=gudang">Lihat jam gudang ›</a></div></div>
-      <?php $otPend = (int)q('SELECT COUNT(*) FROM web_overtime WHERE status = ?', [CLAIM_PENDING])->fetchColumn();
-            $rbPend = (int)q('SELECT COUNT(*) FROM web_reimburse WHERE status = ?', [CLAIM_PENDING])->fetchColumn(); ?>
-      <div class="card widget"><div class="wbody"><h2>Menunggu persetujuan</h2>
-        <div style="font-size:32px;font-weight:600"><?= count($pending) + $otPend + $rbPend ?></div>
-        <div class="kv"><div><i class="dot" style="background:var(--off)"></i><a href="hr.php?m=timeoff">Cuti / izin</a><span class="n"><?= count($pending) ?></span><span class="p"></span></div>
-          <div><i class="dot" style="background:var(--warn)"></i><a href="hr.php?m=overtime">Lembur</a><span class="n"><?= $otPend ?></span><span class="p"></span></div>
-          <div><i class="dot" style="background:var(--primary)"></i><a href="payroll.php?p=reimburse">Reimbursement</a><span class="n"><?= $rbPend ?></span><span class="p"></span></div></div></div>
-        <div class="wfoot"><a href="hr.php?m=timeoff">Tinjau ›</a></div></div>
       <div class="card widget"><div class="wbody"><h2>Ulang tahun bulan ini</h2><div class="list">
         <?php foreach (array_slice($bdays, 0, 4) as $p): ?><div class="li"><span class="avatar"><?= h(initials($p['pegawai_nama'])) ?></span><div class="meta"><b><?= h($p['pegawai_nama']) ?></b><small><?= date('d-m', strtotime($p['tgl_lahir'])) ?></small></div></div><?php endforeach; ?>
         <?php if (!$bdays): ?><div class="muted">Tidak ada (atau tanggal lahir belum diisi).</div><?php endif; ?></div></div></div>
       <div class="card widget"><div class="wbody"><h2>Karyawan baru (90 hari)</h2><div class="list">
         <?php foreach (array_slice($news, 0, 4) as $p): ?><div class="li"><span class="avatar"><?= h(initials($p['pegawai_nama'])) ?></span><div class="meta"><b><?= h($p['pegawai_nama']) ?></b><small>mulai <?= date('d-m-Y', strtotime($p['tgl_mulai_kerja'])) ?></small></div></div><?php endforeach; ?>
         <?php if (!$news): ?><div class="muted">Tidak ada.</div><?php endif; ?></div></div></div>
-    </div>
     <?php $mFirst = calendar_month(get('cal'), $today); $mLast = date('Y-m-t', strtotime($mFirst));
           $mHol = []; foreach (q('SELECT libur_tgl, libur_keterangan, libur_status FROM libur WHERE libur_tgl BETWEEN ? AND ? ORDER BY libur_tgl', [$mFirst, $mLast]) as $r) $mHol[$r['libur_tgl']] = $r;
           $mNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
           $mUp = q('SELECT libur_tgl, libur_keterangan, libur_status FROM libur WHERE libur_tgl >= ? ORDER BY libur_tgl LIMIT 6', [$today])->fetchAll(); ?>
-    <div class="grid4">
       <div class="card widget"><div class="wbody"><h2>Kalender <span class="side"><a href="hr.php?cal=<?= h(date('Y-m', strtotime($mFirst . ' -1 month'))) ?>" aria-label="Bulan sebelumnya">‹</a> <?= $mNames[(int)date('n', strtotime($mFirst))] ?> <?= date('Y', strtotime($mFirst)) ?> <a href="hr.php?cal=<?= h(date('Y-m', strtotime($mFirst . ' +1 month'))) ?>" aria-label="Bulan berikutnya">›</a></span></h2>
         <table class="mcal"><thead><tr><?php foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $dn): ?><th><?= $dn ?></th><?php endforeach; ?></tr></thead><tbody>
           <?php foreach (calendar_weeks($mFirst) as $week): ?><tr><?php foreach ($week as $i => $d): $in = $d >= $mFirst && $d <= $mLast; $hol = $in && isset($mHol[$d]) ? $mHol[$d] : null; ?>
