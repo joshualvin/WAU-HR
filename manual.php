@@ -58,7 +58,7 @@ page_header('Revisi Scan Manual', 'manual.php');
 <?php foreach ($errors as $e): ?><div class="flash err"><?= h($e) ?></div><?php endforeach; ?>
 <div class="card">
   <h2>Revisi Scan Manual <span class="muted" style="font-weight:400">· <?= count($rows) ?> data<?= count($rows) >= 1000 ? ' (1000 pertama)' : '' ?> · ubah lalu klik Simpan pada baris itu</span></h2>
-  <div class="table-wrap"><table>
+  <div class="table-wrap"><table class="revisi">
     <tr><th>PIN</th><th>Nama</th><th>Tanggal</th><th>Jenis</th><th>Jam</th><th>Kategori</th><th>Catatan</th><th>Status</th><th>Diinput</th><th></th></tr>
     <?php foreach ($rows as $n => $r):
         $k = implode('|', [$r['pegawai_id'], $r['izin_tgl'], $r['izin_jenis_id'], $r['izin_status'], $r['izin_urutan']]);
@@ -70,9 +70,9 @@ page_header('Revisi Scan Manual', 'manual.php');
         <td><select form="<?= $fid ?>" name="new_jenis"><?= options($names, $r['izin_jenis_id']) ?></select></td>
         <td><input form="<?= $fid ?>" type="time" name="new_time" value="<?= h(substr($r['izin_noscan_time'], 0, 5)) ?>" required></td>
         <td><select form="<?= $fid ?>" name="new_kat"><?= options($cats, $r['kat_izin_id'], '—') ?></select></td>
-        <td><input form="<?= $fid ?>" name="new_note" maxlength="255" value="<?= h($r['izin_catatan']) ?>" style="width:160px"></td>
+        <td><input form="<?= $fid ?>" name="new_note" maxlength="255" value="<?= h($r['izin_catatan']) ?>"></td>
         <td><?= $r['izin_status'] ? '<span class="badge b-ok">Diizinkan</span>' : '<span class="badge b-pending">Tidak diizinkan</span>' ?></td>
-        <td class="muted"><?= h($r['izin_tgl_pengajuan'] ? date('d-m-Y', strtotime($r['izin_tgl_pengajuan'])) : '') ?> <?= h(strpos((string)$r['izin_ket_lain'], 'Web:') === 0 ? substr($r['izin_ket_lain'], 5) : 'program') ?></td>
+        <td class="muted"><?= h($r['izin_tgl_pengajuan'] ? date('d-m-Y', strtotime($r['izin_tgl_pengajuan'])) : '') ?><br><?= h(strpos((string)$r['izin_ket_lain'], 'Web:') === 0 ? substr($r['izin_ket_lain'], 5) : 'program') ?></td>
         <td style="white-space:nowrap">
           <form id="<?= $fid ?>" method="post" class="btn-form">
             <?= csrf_field() ?>

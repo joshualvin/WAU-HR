@@ -462,8 +462,15 @@ body.railmini .rail .cid { display: none; }
 .fs td.miss { background: var(--bad-soft) !important; }
 .fs td.late, .fs td.early { color: var(--bad); font-weight: 600; }
 .fs td input, .fs td select { padding: 4px 6px !important; }
-.fs td select { max-width: 130px; }
-.fs td:has(> input, > select) { padding-inline: 4px; }
+.fs td select { max-width: 170px; }
+/* Revisi Scan Manual: all ten columns fit next to the menu on a 1366 px screen; Kategori and Catatan take what a wider screen adds */
+.revisi td, .revisi th { padding-inline: 6px !important; }
+.revisi td:has(> input, > select) { padding-inline: 3px !important; }
+.revisi td:nth-child(2) { white-space: normal; }
+.revisi [name=new_time][type=text] { width: 58px !important; }
+.revisi [name=new_kat] { max-width: clamp(150px, calc(100vw - 1216px), 270px); }
+.revisi [name=new_note] { width: 100%; min-width: 90px; }
+.revisi td:nth-child(9) { font-size: 12px; line-height: 1.3; }
 .fs .row > div:not(.card) { min-width: 0; }   /* recap and notes under a report: wrap long texts, scroll the rest */
 .fs .row > div:not(.card) .card { overflow-x: auto; margin-bottom: 16px; }
 .fs .row > div:not(.card) td { white-space: normal; }
