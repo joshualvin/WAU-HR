@@ -338,12 +338,12 @@ if ($m === 'home'):
       <div class="card widget"><div class="wbody"><h2>Status kepegawaian</h2><?= $segList($hStatus) ?></div><div class="wfoot"><a href="hr.php?m=employees&status=1">Lihat karyawan ›</a></div></div>
       <div class="card widget"><div class="wbody"><h2>Level jabatan</h2><?= $segList($hJab) ?></div><div class="wfoot"><a href="master.php?t=pembagian1">Atur urutan jabatan ›</a></div></div>
       <div class="card widget"><div class="wbody"><h2>Masa kerja</h2>
-        <?php $hMax = max(1, max($hService)); ?><div class="hist"><?php foreach ($hService as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="height:<?= max(2, 100 * $n / $hMax) ?>%"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
+        <?php $hMax = max(1, max($hService)); ?><div class="hist"><?php foreach ($hService as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="--v:<?= max(2, 100 * $n / $hMax) ?>"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
         <div class="wfoot muted">Dari tanggal mulai bekerja</div></div>
       <div class="card widget"><div class="wbody"><h2>Turnover bulanan</h2>
         <?php $tMax = max(1, max(array_merge([1], array_column($hTurn, 'joined'), array_column($hTurn, 'left')))); ?>
         <div class="hist" style="height:110px"><?php foreach ($hTurn as $t): ?><div class="hbar" title="<?= h($t['ym']) ?>: <?= $t['joined'] ?> masuk, <?= $t['left'] ?> keluar, turnover <?= str_replace('.', ',', (string)$t['rate']) ?>%">
-          <span class="hv"><?= $t['left'] ?></span><i style="height:<?= max(2, 100 * $t['left'] / $tMax) ?>%;background:var(--bad)"></i><small><?= h(substr($t['ym'], 5)) ?>/<?= h(substr($t['ym'], 2, 2)) ?></small></div><?php endforeach; ?></div>
+          <span class="hv"><?= $t['left'] ?></span><i style="--v:<?= max(2, 100 * $t['left'] / $tMax) ?>;background:var(--bad)"></i><small><?= h(substr($t['ym'], 5)) ?>/<?= h(substr($t['ym'], 2, 2)) ?></small></div><?php endforeach; ?></div>
         <div class="kv"><div><i class="dot" style="background:var(--bad)"></i><span>Keluar bulan ini</span><span class="n"><?= $thisMonth['left'] ?></span><span class="p"><?= str_replace('.', ',', (string)$thisMonth['rate']) ?>%</span></div>
           <div><i class="dot" style="background:var(--primary)"></i><span>Masuk bulan ini</span><span class="n"><?= $thisMonth['joined'] ?></span><span class="p"></span></div></div></div>
         <div class="wfoot muted">6 bulan terakhir · batang = karyawan keluar</div></div>
@@ -355,7 +355,7 @@ if ($m === 'home'):
         <div class="wfoot muted">Karyawan aktif<?= $depF ? ' di departemen ini' : '' ?></div></div>
       <div class="card widget"><div class="wbody"><h2>Usia</h2>
         <div style="font-size:32px;font-weight:600"><?= $hAge['avg'] === null ? '—' : str_replace('.', ',', (string)$hAge['avg']) ?> <span class="muted" style="font-size:14px;font-weight:400">tahun rata-rata</span></div>
-        <?php $aMax = max(1, max($hAge['buckets'])); ?><div class="hist" style="height:90px"><?php foreach ($hAge['buckets'] as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="height:<?= max(2, 100 * $n / $aMax) ?>%<?= $label === 'Belum diisi' ? ';background:#8b97a7' : '' ?>"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
+        <?php $aMax = max(1, max($hAge['buckets'])); ?><div class="hist" style="height:110px"><?php foreach ($hAge['buckets'] as $label => $n): ?><div class="hbar"><span class="hv"><?= $n ?></span><i style="--v:<?= max(2, 100 * $n / $aMax) ?><?= $label === 'Belum diisi' ? ';background:#8b97a7' : '' ?>"></i><small><?= h($label) ?></small></div><?php endforeach; ?></div></div>
         <div class="wfoot muted">Dari tanggal lahir</div></div>
       <div class="card widget"><div class="wbody"><h2>Pendidikan</h2><?= $hEdu ? $segList($hEdu) : '<div class="muted">Belum ada data.</div>' ?></div><div class="wfoot muted">Dari data pribadi karyawan</div></div>
       <div class="card widget"><div class="wbody"><h2>Agama</h2><?= $hRel ? $segList($hRel) : '<div class="muted">Belum ada data.</div>' ?></div><div class="wfoot muted">Dari data pribadi karyawan</div></div>
