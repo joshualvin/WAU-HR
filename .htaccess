@@ -1,0 +1,2 @@
+# The git folder holds the whole source code and its history: never serve it to browsers.
+RedirectMatch 404 "/\.git"
