@@ -289,7 +289,7 @@ switch ($tab) {
                        isset($info[$pin], $dlMarked[$info[$pin]['pegawai_id']]) ? short_ranges($dlMarked[$info[$pin]['pegawai_id']]) : '',
                        $tr ? ((int)$tr['trip_driver'] ?: '') : '', $tr ? ((int)$tr['trip_alone'] ?: '') : '',
                        $tr && ($tr['trip_driver'] || $tr['trip_alone']) ? number_format($tr['trip_driver'] * $rps['trip_driver'] + $tr['trip_alone'] * $rps['trip_alone'], 0, ',', '.') : '',
-                       $fu[0] ?: '', $fu[1] ? number_format($fu[1], 0, ',', '.') : '', fmt_minutes($s['min'])];
+                       $fu[0] ? km_text($fu[0]) : '', $fu[1] ? number_format($fu[1], 0, ',', '.') : '', fmt_minutes($s['min'])];
         }
         break;
 
@@ -337,12 +337,12 @@ switch ($tab) {
             $al = $t['trip_alone'] * $ps['trip_alone'];
             $row = [$r['pegawai_pin'], $r['pegawai_nama'], $r['dep'], (int)$t['trip_driver'] ?: '', $dv ? rupiah($dv) : '', (int)$t['trip_alone'] ?: '', $al ? rupiah($al) : ''];
             foreach (array_keys($routes) as $d) $row[] = isset($f[$d]) ? $f[$d] : '';
-            $data[] = array_merge($row, [$km ?: '', $rp ? rupiah($rp) : '', rupiah($dv + $al + $rp)]);
+            $data[] = array_merge($row, [$km ? km_text($km) : '', $rp ? rupiah($rp) : '', rupiah($dv + $al + $rp)]);
         }
         usort($data, function ($x, $y) { return strcmp($x[1], $y[1]); });
         $side = [['Keterangan', ['Hal', 'Nilai'], [['Periode gaji sampai', fmt_date($to)], ['Sumber', 'Penggajian › Rekap gudang (driver & bensin)'],
                   ['Tarif', 'Driver ' . rupiah($ps['trip_driver']) . '/hari, kirim sendiri ' . rupiah($ps['trip_alone']) . '/trip, bensin ' . rupiah($ps['fuel_per_km']) . '/km'],
-                  ['Jarak', implode(', ', array_map(function ($d, $k) { return "$d $k km"; }, array_keys($routes), $routes))]]]];
+                  ['Jarak', implode(', ', array_map(function ($d, $k) { return "$d " . km_text($k) . ' km'; }, array_keys($routes), $routes))]]]];
         break;
 
     case 'awal':   // arrived before the scheduled start; paid as lembur only for early_ot_pins (Heni, Yanuar, Fredy)

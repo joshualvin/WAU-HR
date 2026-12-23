@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tag = 'Bensin kantor-gudang periode ' . $to;
             $claim = q("SELECT id FROM web_reimburse WHERE pegawai_id = ? AND keterangan LIKE ? AND (paid_period_to IS NULL OR paid_period_to = ?)", [(int)$id, $tag . '%', $to])->fetchColumn();
             if ($rp > 0) {
-                $note = $tag . ': ' . $km . ' km x ' . rupiah($rate);
+                $note = $tag . ': ' . km_text($km) . ' km x ' . rupiah($rate);
                 if ($claim) q('UPDATE web_reimburse SET jumlah = ?, keterangan = ? WHERE id = ?', [$rp, $note, $claim]);
                 else q('INSERT INTO web_reimburse (pegawai_id, tgl, kategori, jumlah, keterangan, file, status, created_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [(int)$id, $to, 'Bensin', $rp, $note, '', CLAIM_APPROVED, date('Y-m-d H:i:s'), actor()]);
@@ -518,7 +518,7 @@ elseif ($p === 'gudang'):
   <form method="post"><?= $csrf ?><input type="hidden" name="action" value="gudang_save"><input type="hidden" name="from" value="<?= h($from) ?>"><input type="hidden" name="to" value="<?= h($to) ?>">
   <div class="tablecard"><div class="tablescroll"><table>
     <thead><tr><th>Nama</th><th>Departemen</th><th title="Hari menyetir (Rp <?= number_format($ps['trip_driver'], 0, ',', '.') ?> per hari)">Driver (hari)</th><th title="Trip kirim sendiri, hanya 1 kernet (Rp <?= number_format($ps['trip_alone'], 0, ',', '.') ?> per trip)">Sendiri (trip)</th><th class="num">Insentif</th>
-      <?php foreach ($routes as $dest => $km): ?><th title="Pulang-pergi, <?= (int)$km ?> km sekali jalan">Kantor–<?= h($dest) ?> (PP)</th><?php endforeach; ?><th class="num">Km</th><th class="num">Bensin</th></tr></thead><tbody>
+      <?php foreach ($routes as $dest => $km): ?><th title="Pulang-pergi, <?= km_text($km) ?> km sekali jalan">Kantor–<?= h($dest) ?> (PP)</th><?php endforeach; ?><th class="num">Km</th><th class="num">Bensin</th></tr></thead><tbody>
     <?php foreach ($emps as $e): $id = (int)$e['pegawai_id']; $v = isset($b[$id]) ? $b[$id] : ['trip_driver' => 0, 'trip_alone' => 0];
         $inc = $v['trip_driver'] * $ps['trip_driver'] + $v['trip_alone'] * $ps['trip_alone'];
         list($km, $rp) = fuel_amount(isset($fuel[$id]) ? $fuel[$id] : [], $routes, $ps['fuel_per_km']);
@@ -527,10 +527,10 @@ elseif ($p === 'gudang'):
       <tr><td><b><?= h($e['pegawai_nama']) ?></b> <span class="muted"><?= h($e['pegawai_pin']) ?></span></td><td class="muted"><?= h(isset($deps[$e['pembagian2_id']]) ? $deps[$e['pembagian2_id']] : '') ?></td>
         <?= $cell('driver', $v['trip_driver']) . $cell('alone', $v['trip_alone']) ?><td class="num"><?= $inc ? rupiah($inc) : '' ?></td>
         <?php foreach (array_keys($routes) as $i => $dest) echo $cell('r' . $i, isset($fuel[$id][$dest]) ? $fuel[$id][$dest] : 0); ?>
-        <td class="num"><?= $km ?: '' ?></td><td class="num"><?= $rp ? rupiah($rp) : '' ?></td></tr>
+        <td class="num"><?= $km ? km_text($km) : '' ?></td><td class="num"><?= $rp ? rupiah($rp) : '' ?></td></tr>
     <?php endforeach; ?></tbody>
     <tfoot><tr><th colspan="4">Total</th><th class="num"><?= rupiah($tot['in']) ?></th><th colspan="<?= count($routes) + 1 ?>"></th><th class="num"><?= rupiah($tot['fuel']) ?></th></tr></tfoot></table></div></div>
-  <div class="formfoot"><span class="muted" style="margin-right:auto">Driver Rp<?= number_format($ps['trip_driver'], 0, ',', '.') ?>/hari, kirim sendiri Rp<?= number_format($ps['trip_alone'], 0, ',', '.') ?>/trip (masuk gaji). Bensin: jumlah pulang-pergi × km × 2 × Rp<?= number_format($ps['fuel_per_km'], 0, ',', '.') ?>/km, disimpan sebagai Reimbursement Bensin (tidak kena pajak). Jarak: <?= h(implode(', ', array_map(function ($d, $k) { return "$d $k km"; }, array_keys($routes), $routes))) ?>.</span>
+  <div class="formfoot"><span class="muted" style="margin-right:auto">Driver Rp<?= number_format($ps['trip_driver'], 0, ',', '.') ?>/hari, kirim sendiri Rp<?= number_format($ps['trip_alone'], 0, ',', '.') ?>/trip (masuk gaji). Bensin: jumlah pulang-pergi × km × 2 × Rp<?= number_format($ps['fuel_per_km'], 0, ',', '.') ?>/km, disimpan sebagai Reimbursement Bensin (tidak kena pajak). Jarak: <?= h(implode(', ', array_map(function ($d, $k) { return "$d " . km_text($k) . ' km'; }, array_keys($routes), $routes))) ?>.</span>
     <button class="btn primary">Simpan</button></div></form>
 <?php
 // ======================================================================= Bonus penjualan

@@ -427,7 +427,13 @@ function bpjs_lines($d)
 function fuel_routes()
 {
     global $CONFIG;
-    return !empty($CONFIG['fuel_routes']) ? $CONFIG['fuel_routes'] : ['Gudang Margo' => 15, 'Gudang Krikilan' => 26, 'KG' => 10];
+    return !empty($CONFIG['fuel_routes']) ? $CONFIG['fuel_routes'] : ['Gudang Margo' => 15, 'Gudang Krikilan' => 26, 'KG' => 10, 'Kantor Pos' => 4.2];
+}
+
+/** Km the Indonesian way: 646.8 -> 646,8 and 630 -> 630. */
+function km_text($km)
+{
+    return str_replace('.', ',', (string)round($km, 1));
 }
 
 /** Round trips per route -> [km driven, rupiah]: there and back, km x rate. */
