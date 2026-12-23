@@ -209,6 +209,21 @@ form.stack { display: grid; gap: 12px; height: auto; overflow: visible; backgrou
 .li .meta { flex: 1; min-width: 0; }
 .li .meta b { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .li .meta small { display: block; color: var(--muted); font-size: 12px; }
+.stocks { max-width: 720px; }   /* Harga saham */
+.stock .meta b, .stock .price b { font-size: 15px; font-weight: 600; }
+.stock .meta small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stock .price { min-width: 104px; text-align: right; font-variant-numeric: tabular-nums; }
+.stock .price b, .stock .price small { display: block; }
+.stock .price small, .stock .spark { color: var(--muted); }
+.stock.up .price small, .stock.up .spark { color: var(--ok); }
+.stock.down .price small, .stock.down .spark { color: var(--bad); }
+.stock .spark { width: 100px; height: 36px; stroke-width: 1.4; }
+.stock .spark path { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 4 4; }
+.stock .x { width: 28px; height: 28px; color: var(--faint); font-size: 18px; }
+.stock .x:hover { color: var(--bad); }
+.stocks .toolbar { margin-bottom: 10px; }
+.stocks [name=code]:not(:placeholder-shown) { text-transform: uppercase; }
+@media (max-width: 560px) { .stock { gap: 8px; } .stock .spark { width: 60px; } .stock .price { min-width: 98px; } .stock .meta b { white-space: nowrap; } .stock .x { width: 24px; } }
 
 /* live attendance */
 .live { max-width: 560px; width: 100%; margin: 0 auto; display: grid; gap: 16px; }
