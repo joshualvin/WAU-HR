@@ -652,7 +652,7 @@ function daily_attendance($from, $to, $pegawaiId = null)
         array_merge([$from, $to], $pins));
     foreach ($st as $r) $scans[$r['pin']][] = [strtotime($r['scan_date']), is_scan_type($r['sn'])];
 
-    $leave = [];
+    $leave = $cuti = [];
     $types = leave_types();
     $in2 = implode(',', array_fill(0, count($ids), '?'));
     $cats = leave_categories();
@@ -667,6 +667,7 @@ function daily_attendance($from, $to, $pegawaiId = null)
         $cat = isset($cats[$r['kat_izin_id']]) ? $cats[$r['kat_izin_id']] : '';
         if ($cat !== '' && stripos($cat, 'disetujui') === false && stripos($label, $cat) === false) $label .= ' - ' . $cat;
         $leave[$r['pegawai_id']][$r['izin_tgl']][] = $label;
+        if ((int)$r['izin_jenis_id'] === 90) $cuti[$r['pegawai_id']][$r['izin_tgl']] = true;
     }
 
     $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -727,7 +728,8 @@ function daily_attendance($from, $to, $pegawaiId = null)
             $lv = isset($leave[$e['pegawai_id']][$d]) ? $leave[$e['pegawai_id']][$d] : [];
             $missing = null;
             if (!$mins) {
-                $status = $lv ? 'leave' : ($off ? 'off' : 'absent');
+                // Cuti pribadi is labelled but still counts as absent: HR works out the cuti days by hand from the report
+                $status = $lv && !isset($cuti[$e['pegawai_id']][$d]) ? 'leave' : ($off ? 'off' : 'absent');
             } elseif ($inM !== null && $outM !== null) {
                 $status = 'ok';
             } else {

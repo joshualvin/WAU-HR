@@ -274,6 +274,7 @@ switch ($tab) {
         foreach (array_keys($earlyPaid) as $ep) if (isset($info[$ep])) $names[] = $info[$ep]['pegawai_nama'];
         $side = [['Keterangan', ['Hal', 'Penjelasan'], [
             ['Datang awal', 'Menit sebelum jam masuk jadwal. Untuk ' . implode(' dan ', $names ?: ['(tidak ada)']) . ' datang awal sudah termasuk di Total lembur (lembur setelah pulang + datang awal), karena harus ke kantor dulu sebelum ke gudang; untuk karyawan lain hanya dicatat.'],
+            ['Cuti pribadi', 'Ditandai Cuti di kolom Izin / cuti, tetapi tetap dihitung di Tidak hadir; hari cuti dihitung manual dari laporan ini.'],
             ['Lembur - telat', 'Total lembur dikurangi menit terlambat dalam periode (bisa minus). Semua waktu dalam menit, kecuali Durasi.'],
             ['Driver / kirim sendiri', 'Dari Penggajian › Rekap gudang untuk periode gaji yang berakhir pada tanggal "s/d": driver Rp' . number_format($rps['trip_driver'], 0, ',', '.') . '/hari, kirim sendiri (1 kernet) Rp' . number_format($rps['trip_alone'], 0, ',', '.') . '/trip.'],
             ['Bensin', 'Perjalanan kantor–gudang pulang-pergi dari Rekap gudang × km × 2 × Rp' . number_format($rps['fuel_per_km'], 0, ',', '.') . '/km; dibayar sebagai reimbursement (tidak kena pajak).'],
