@@ -427,7 +427,7 @@ function bpjs_lines($d)
 function fuel_routes()
 {
     global $CONFIG;
-    return !empty($CONFIG['fuel_routes']) ? $CONFIG['fuel_routes'] : ['Gudang Margo' => 15, 'Gudang Krikilan' => 26, 'KG' => 10, 'Kantor Pos' => 4.2];
+    return !empty($CONFIG['fuel_routes']) ? $CONFIG['fuel_routes'] : ['Gudang Margo' => 15, 'Gudang Krikilan' => 26, 'KG' => 10, 'Kantor Pos' => 4];
 }
 
 /** Km the Indonesian way: 646.8 -> 646,8 and 630 -> 630. */
