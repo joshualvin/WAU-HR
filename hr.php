@@ -829,7 +829,7 @@ elseif ($m === 'report'):
       <?php if ($groups): ?><tr><?php foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" style="text-align:center;border-left:1px solid var(--line)"><?= h($g[0]) ?></th><?php endforeach; ?></tr><?php endif; ?>
       <tr><?php foreach ($headers as $i => $hd): ?><th style="<?= in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line)' : '' ?>"><?= h($hd) ?></th><?php endforeach; ?></tr>
     </thead><tbody>
-    <?php foreach ($shown as $row): ?><tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): $gl = in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line);' : ''; ?>
+    <?php foreach ($shown as $n => $row): ?><?= $sectionRow(($page - 1) * $perPage + $n, $n === 0) ?><tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): $gl = in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line);' : ''; ?>
       <?php if (is_array($cell) && isset($cell['miss'])): ?><td style="<?= $gl ?>background:var(--bad-soft)"></td>
       <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td style="<?= $gl ?>" class="izin" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
       <?php elseif (is_array($cell)): ?><td style="<?= $gl ?>"><?= status_badge($cell['status']) ?></td>

@@ -81,6 +81,23 @@ function late_minutes($inM, $startM, $tolerance, $openM = null, $grace = 5)
     return $inM - $startM > (int)$tolerance ? $inM - $startM : 0;
 }
 
+/**
+ * Report rows grouped into named parts, in the order of $order (the order inside a part stays): [rows, [first row index => "Kantor (9 orang)"]].
+ * $partOf gets the PIN in column 0. With rows in only one part there is nothing to separate, so no titles.
+ */
+function report_sections($rows, $order, $partOf)
+{
+    $parts = array_fill_keys($order, []);
+    foreach ($rows as $r) $parts[$partOf($r[0])][] = $r;
+    $parts = array_filter($parts);
+    $out = $titles = [];
+    foreach ($parts as $name => $p) {
+        if (count($parts) > 1) $titles[count($out)] = $name . ' (' . count(array_unique(array_column($p, 0))) . ' orang)';
+        $out = array_merge($out, $p);
+    }
+    return [$out, $titles];
+}
+
 /** [Y-m-d => ['m' => opening minute, 'pin' => who opened]] for the days in the range, and the ids of warehouse staff (department or office named gudang). */
 function gudang_open_minutes($from, $to)
 {

@@ -496,6 +496,7 @@ table.rep th { white-space: normal; font-size: 10.5px; line-height: 1.15; vertic
 table.rep td { font-size: 11px; padding: 3px 4px; }
 table.rep td.izin, table.rep tr.izin:not(.sel) td { background: #ffe58f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* leave days, also on paper */
 table.rep td:nth-child(n+2) { white-space: normal; min-width: 28px; max-width: 150px; }
+table.rep tr.sec td { max-width: none; white-space: nowrap; padding-block: 6px; font-weight: 700; background: var(--canvas); border-block: 1px solid var(--line-strong); box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* Kantor / Gudang */
 @media print {
   .rail, .top, .band .actions, .band a.btn, .band button, form.toolbar, .pager, .no-print { display: none !important; }
   .shell, main, .content { display: block !important; margin: 0 !important; padding: 0 !important; }

@@ -452,6 +452,21 @@ switch ($tab) {
         break;
 }
 
+// office and warehouse staff under their own title: on screen, on paper and in the CSV
+$sections = [];
+if (in_array($tab, ['rekap', 'kartu', 'kartushift'], true)) {
+    require_once __DIR__ . '/gudang.php';
+    list($data, $sections) = report_sections($data, ['Kantor', 'Gudang', 'PIN tidak terdaftar'], function ($pin) use ($info) {
+        return !isset($info[$pin]) ? 'PIN tidak terdaftar' : (stripos($info[$pin]['dep'] . ' ' . $info[$pin]['kan'], 'gudang') !== false ? 'Gudang' : 'Kantor');
+    });
+}
+/** Title row above data row $i; the first row of a page ($first) repeats the title of the part it continues. */
+$sectionRow = function ($i, $first) use ($sections, $tab, $headers) {
+    $title = null;
+    foreach ($sections as $at => $t) if ($at === $i || $first && $at < $i) $title = $t;
+    $span = $tab === 'kartushift' ? 7 : 3;   // the frozen columns, so the title stays in view
+    return $title === null ? '' : '<tr class="sec"><td colspan="' . $span . '">' . h($title) . '</td><td colspan="' . (count($headers) - $span) . '"></td></tr>';
+};
 
 $plain = function ($cell) { return is_array($cell) ? (isset($cell['status']) ? $cell['status'] : (isset($cell['text']) ? $cell['text'] : '')) : $cell; };
 if (get('csv') === '1') {
@@ -460,7 +475,13 @@ if (get('csv') === '1') {
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // so Excel opens it as UTF-8
     fputcsv($out, $csvHeaders ?: $headers);
-    foreach ($data as $row) fputcsv($out, array_map($plain, $row));
+    foreach ($data as $i => $row) {
+        if (isset($sections[$i])) {
+            if ($i) fwrite($out, "\n");
+            fputcsv($out, [$sections[$i]]);
+        }
+        fputcsv($out, array_map($plain, $row));
+    }
     exit;
 }
 

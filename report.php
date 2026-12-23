@@ -48,7 +48,8 @@ page_header('Laporan Absensi', 'report.php');
         <tr class="hgroup"><?php $c = 0; foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" class="<?= in_array($c, $groupStart, true) ? 'gl' : '' ?>"><b><?= h($g[0]) ?></b></th><?php $c += $g[1]; endforeach; ?></tr>
       <?php endif; ?>
       <tr class="<?= $groups ? 'hsub' : '' ?>"><?php foreach ($headers as $i => $hd): ?><th class="<?= in_array($i, $groupStart, true) ? 'gl' : '' ?>"><?= h($hd) ?></th><?php endforeach; ?></tr>
-      <?php foreach ($shown as $row): ?>
+      <?php foreach ($shown as $n => $row): ?>
+        <?= $sectionRow(($page - 1) * $perPage + $n, $n === 0) ?>
         <tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): ?>
           <?php if (is_array($cell) && isset($cell['miss'])): ?><td class="miss<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="Tidak scan"></td>
           <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td class="izin<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>

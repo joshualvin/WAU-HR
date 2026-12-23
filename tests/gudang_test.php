@@ -25,4 +25,9 @@ check('early 07:00 for an 08:00 start: 60 minutes lembur', early_ot_minutes(7 * 
 check('a few minutes early is below the minimum', early_ot_minutes(7 * 60 + 50, 8 * 60, 30, 240), 0);
 check('on time or late: no early lembur', [early_ot_minutes(8 * 60, 8 * 60, 30, 240), early_ot_minutes(8 * 60 + 5, 8 * 60, 30, 240)], [0, 0]);
 check('capped at the maximum', early_ot_minutes(5 * 60, 8 * 60, 30, 120), 120);
+$part = function ($pin) { return $pin >= 9200 ? 'Gudang' : 'Kantor'; };
+check('office first, the order inside a part stays, people counted once', report_sections([['9201', 'a'], ['9002', 'b'], ['9201', 'c']], ['Kantor', 'Gudang'], $part),
+      [[['9002', 'b'], ['9201', 'a'], ['9201', 'c']], [0 => 'Kantor (1 orang)', 1 => 'Gudang (1 orang)']]);
+check('only one part: no titles', report_sections([['9201', 'a']], ['Kantor', 'Gudang'], $part), [[['9201', 'a']], []]);
+check('no rows', report_sections([], ['Kantor', 'Gudang'], $part), [[], []]);
 echo "gudang_test: $ok checks passed\n";
