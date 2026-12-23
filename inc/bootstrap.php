@@ -750,6 +750,13 @@ function daily_attendance($from, $to, $pegawaiId = null)
     return $rows;
 }
 
+/** One word for a leave reason, short enough for a time cell: Sakit, Cuti, Dinas or Izin. */
+function leave_short($label)
+{
+    foreach (['sakit' => 'Sakit', 'cuti' => 'Cuti', 'dinas' => 'Dinas', 'kantor' => 'Dinas'] as $word => $short) if (stripos($label, $word) !== false) return $short;
+    return 'Izin';
+}
+
 function status_badge($status)
 {
     $labels = ['ok' => 'Hadir', 'incomplete' => 'Scan 1x', 'absent' => 'Tidak hadir', 'leave' => 'Izin / cuti', 'off' => 'Libur'];

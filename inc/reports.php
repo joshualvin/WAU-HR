@@ -76,6 +76,9 @@ $note = function ($r) use ($earlyPaid) {
     return implode('; ', array_merge($r['leave'], $r['off'] ? [$r['off']] : [], $r['missing'] == 100 ? ['Tidak scan masuk'] : [], $r['missing'] == 101 ? ['Tidak scan pulang'] : [], $early));
 };
 
+/** A highlighted leave cell: ['izin' => full reason for the tooltip, 'text' => what the cell shows]. */
+$izin = function ($why, $text) { return ['izin' => $why, 'text' => $text]; };
+
 $headers = [];
 $groups = null;      // optional first header row: [[label, colspan], ...]
 $csvHeaders = null;  // flat column names for CSV when $groups is used
@@ -210,8 +213,15 @@ switch ($tab) {
                 if ($r && ($r['first'] || $r['last'])) $count++;
                 // missing times stay blank; when only one of In / Out is there, the empty one is marked
                 $half = $r && ($r['first'] xor $r['last']);
-                $cells[] = $r && $r['first'] ? $r['first'] : ($half ? ['miss' => true] : '');
-                $cells[] = $r && $r['last'] ? $r['last'] : ($half ? ['miss' => true] : '');
+                $in = $r && $r['first'] ? $r['first'] : ($half ? ['miss' => true] : '');
+                $out = $r && $r['last'] ? $r['last'] : ($half ? ['miss' => true] : '');
+                if ($r && $r['leave']) {   // both cells of the day are highlighted; without scans the first one says which leave
+                    $why = implode('; ', $r['leave']);
+                    if ($in === '' && $out === '') $in = leave_short($why);
+                    if (!is_array($in)) $in = $izin($why, $in);
+                    if (!is_array($out)) $out = $izin($why, $out);
+                }
+                array_push($cells, $in, $out);
             }
             $data[] = array_merge([$pin, $emp($pin, 'pegawai_nip'), $emp($pin, 'pegawai_nama'), $emp($pin, 'jab'), $emp($pin, 'dep'), $emp($pin, 'kan'), $count], $cells);
         }
@@ -226,7 +236,7 @@ switch ($tab) {
             if ($tab === 'luar' && !($r['off'] && $r['scans'])) continue;
             $data[] = [fmt_date($r['date']), $r['pin'], $r['name'], $emp($r['pin'], 'jab'), $emp($r['pin'], 'dep'), $r['jk'] ?: ($r['off'] ? 'Libur' : ''),
                        $r['first'], $r['last'], !empty($r['early_in']) ? fmt_minutes($r['early_in']) : '', $r['late'] ? fmt_minutes($r['late']) : '', $r['early'] ? fmt_minutes($r['early']) : '',
-                       $r['ot'] ? (!empty($r['ot_early']) ? fmt_minutes($r['ot'] - $r['ot_early']) . ' + ' . fmt_minutes($r['ot_early']) . ' awal = ' . fmt_minutes($r['ot']) : fmt_minutes($r['ot'])) : '', fmt_minutes($r['minutes']), $r['scans'] ?: '', ['status' => $r['status']], $note($r)];
+                       $r['ot'] ? (!empty($r['ot_early']) ? fmt_minutes($r['ot'] - $r['ot_early']) . ' + ' . fmt_minutes($r['ot_early']) . ' awal = ' . fmt_minutes($r['ot']) : fmt_minutes($r['ot'])) : '', fmt_minutes($r['minutes']), $r['scans'] ?: '', ['status' => $r['status']], $r['leave'] ? $izin(implode('; ', $r['leave']), $note($r)) : $note($r)];
         }
         break;
 
@@ -274,7 +284,7 @@ switch ($tab) {
             $data[] = [$pin, $emp($pin, 'pegawai_nama'), $emp($pin, 'jab'), $emp($pin, 'dep'), $s['work'], $s['ok'], $s['earlyIn'] ?: '',
                        $s['late'] ?: '', $s['lateM'] ?: '', $s['early'] ?: '', $s['earlyM'] ?: '',
                        $s['ot'] ?: '', $s['otM'] ?: '', $s['otM'] || $s['lateM'] ? $s['otM'] - $s['lateM'] : '',
-                       $s['incomplete'] ?: '', $s['absent'] ?: '', $s['leave'] ?: '', isset($s['leaveDays']) ? implode('; ', array_map(function ($lt, $ds) { return preg_replace('/\\s*\\([^)]*\\)/', '', $lt) . ' ' . short_ranges($ds); }, array_keys($s['leaveDays']), $s['leaveDays'])) : '', $s['offWork'] ?: '',
+                       $s['incomplete'] ?: '', $s['absent'] ?: '', $s['leave'] ? $izin('', $s['leave']) : '', isset($s['leaveDays']) ? $izin('', implode('; ', array_map(function ($lt, $ds) { return preg_replace('/\\s*\\([^)]*\\)/', '', $lt) . ' ' . short_ranges($ds); }, array_keys($s['leaveDays']), $s['leaveDays']))) : '', $s['offWork'] ?: '',
                        isset($info[$pin], $dlMarked[$info[$pin]['pegawai_id']]) ? count($dlMarked[$info[$pin]['pegawai_id']]) : '',
                        isset($info[$pin], $dlMarked[$info[$pin]['pegawai_id']]) ? short_ranges($dlMarked[$info[$pin]['pegawai_id']]) : '',
                        $tr ? ((int)$tr['trip_driver'] ?: '') : '', $tr ? ((int)$tr['trip_alone'] ?: '') : '',
@@ -442,7 +452,7 @@ switch ($tab) {
 }
 
 
-$plain = function ($cell) { return is_array($cell) ? (isset($cell['status']) ? $cell['status'] : '') : $cell; };
+$plain = function ($cell) { return is_array($cell) ? (isset($cell['status']) ? $cell['status'] : (isset($cell['text']) ? $cell['text'] : '')) : $cell; };
 if (get('csv') === '1') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="laporan_' . $tab . '_' . $from . '_' . $to . '.csv"');
