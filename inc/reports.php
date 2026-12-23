@@ -70,7 +70,7 @@ $daily = function () use ($from, $to, $pid, $wanted, $sort) {
     });
     return $rows;
 };
-$earlyPaid = array_fill_keys(array_map('strval', isset($GLOBALS['CONFIG']['early_ot_pins']) ? (array)$GLOBALS['CONFIG']['early_ot_pins'] : ['9001', '9006']), true);   // early arrival counts as lembur
+$earlyPaid = early_ot_pins();   // early arrival counts as lembur
 $note = function ($r) use ($earlyPaid) {
     $early = !empty($r['early_in']) && isset($earlyPaid[(string)$r['pin']]) ? ['Datang awal ' . fmt_minutes($r['early_in']) . ' dihitung sebagai lembur'] : [];
     return implode('; ', array_merge($r['leave'], $r['off'] ? [$r['off']] : [], $r['missing'] == 100 ? ['Tidak scan masuk'] : [], $r['missing'] == 101 ? ['Tidak scan pulang'] : [], $early));
@@ -148,7 +148,7 @@ switch ($tab) {
         $side = [['Rekap per karyawan', ['PIN', 'Nama', 'Hari', 'Lembur pulang', 'Datang awal', 'Hari libur', 'Total lembur', 'Telat', 'Lembur - telat'], $recap],
                  ['Keterangan', ['Hal', 'Penjelasan'], [
             ['Lembur pulang', 'Waktu setelah jam pulang jadwal (minimal sesuai Jam Kerja).'],
-            ['Datang awal', 'Waktu sebelum jam masuk yang dibayar sebagai lembur (Heni dan Yanuar).'],
+            ['Datang awal', 'Waktu sebelum jam masuk yang dibayar sebagai lembur (Heni, Yanuar dan Fredy).'],
             ['Hari libur', 'Seluruh jam kerja pada hari libur / di luar jadwal.'],
             ['Total lembur', 'Lembur pulang + datang awal + hari libur.'],
             ['Lembur - telat', 'Total lembur dikurangi waktu terlambat (rekap: dalam periode). Waktu dalam jam:menit.']]]];
@@ -335,9 +335,9 @@ switch ($tab) {
                   ['Jarak', implode(', ', array_map(function ($d, $k) { return "$d $k km"; }, array_keys($routes), $routes))]]]];
         break;
 
-    case 'awal':   // arrived before the scheduled start; paid as lembur only for early_ot_pins (Heni, Yanuar)
+    case 'awal':   // arrived before the scheduled start; paid as lembur only for early_ot_pins (Heni, Yanuar, Fredy)
         global $CONFIG;
-        $paid = array_fill_keys(array_map('strval', isset($CONFIG['early_ot_pins']) ? (array)$CONFIG['early_ot_pins'] : ['9001', '9006']), true);
+        $paid = early_ot_pins();
         $headers = ['Tanggal', 'PIN', 'Nama', 'Departemen', 'Jam kerja', 'Masuk', 'Datang awal', 'Dibayar lembur'];
         $tot = [];
         foreach ($daily() as $r) {

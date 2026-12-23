@@ -625,6 +625,13 @@ function scheduled_hours_for($pegawaiId, $date)
 
 // ---------- daily attendance ----------
 
+/** [PIN => true] for employees whose time before the scheduled start is paid as lembur: Heni, Yanuar and Fredy, unless config sets others. */
+function early_ot_pins()
+{
+    global $CONFIG;
+    return array_fill_keys(array_map('strval', isset($CONFIG['early_ot_pins']) ? (array)$CONFIG['early_ot_pins'] : ['9001', '9006', '9214']), true);
+}
+
 /**
  * One row per employee per day between $from and $to: check-in, check-out, late / early minutes,
  * worked minutes, approved leave and whether the day is a working day, following the employee's schedule.
@@ -667,7 +674,7 @@ function daily_attendance($from, $to, $pegawaiId = null)
 
     // warehouse staff are late only from the moment the warehouse was opened (config 'gudang_late_from_open' => false turns this off)
     require_once __DIR__ . '/gudang.php';
-    $earlyOt = array_fill_keys(array_map('strval', isset($CONFIG['early_ot_pins']) ? (array)$CONFIG['early_ot_pins'] : ['9001', '9006']), true);   // come in before the start: that time is lembur
+    $earlyOt = early_ot_pins();   // come in before the start: that time is lembur
     list($gOpen, $gStaff) = !isset($CONFIG['gudang_late_from_open']) || $CONFIG['gudang_late_from_open'] ? gudang_open_minutes($from, $to) : [[], []];
 
     $rows = [];
