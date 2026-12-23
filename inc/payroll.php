@@ -342,7 +342,7 @@ function calculate_payroll($from, $to)
             }
         }
         // gudang rule: weekday lembur minutes less early leave and lateness beyond the tolerance, paid flat 1.5x; can come out negative
-        if (!$daily && $isGudang && $s['ot_net_gudang']) {
+        if ($isGudang && $s['ot_net_gudang']) {   // daily workers too: days worked x wage, less lateness, plus lembur
             $c['ot_net_min'] = gudang_net_minutes($c['ot_min'], $c['early_min'], $c['late_min'], $c['present'], $s['late_tolerance']);
             $c['ot_pay'] = $c['ot_rest_pay'] + (int)round($c['ot_net_min'] / 60 * 1.5 * $hourly);
         }
