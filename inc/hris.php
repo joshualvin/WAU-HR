@@ -39,7 +39,7 @@ function hris_modules()
         'payroll'  => ['Penggajian', 'money', ['payroll.php?p=run' => 'Proses gaji', 'payroll.php?p=components' => 'Komponen gaji', 'taxsim.php' => 'Simulasi pajak', 'payroll.php?p=bupot' => 'Bukti potong', 'payalloc.php' => 'Alokasi biaya gaji',
                                                'payroll.php?p=setup' => 'Data gaji karyawan', 'payroll.php?p=ytd' => 'Saldo awal PPh 21', 'payroll.php?p=thr' => 'THR', 'payroll.php?p=settle' => 'Pesangon & penyelesaian', 'payroll.php?p=slips' => 'Riwayat & slip gaji']],
         'performance' => ['Produktivitas', 'star', ['tasks.php' => 'Proyek & tugas', 'forms.php' => 'Formulir & survei', 'talent.php?p=reviews' => 'Penilaian kinerja', 'letters.php' => 'Template surat & dokumen', 'assistant.php' => 'Asisten HR']],
-        'company'  => ['Perusahaan', 'building', ['company.php' => 'Pengumuman & kalender', 'company.php?p=org' => 'Struktur organisasi', 'company.php?p=assets' => 'Aset', 'notifikasi.php' => 'Notifikasi', 'files.php' => 'File', 'saham.php' => 'Harga saham', 'activity.php' => 'Log aktivitas', 'reports' => 'Laporan']],
+        'company'  => ['Perusahaan', 'building', ['company.php' => 'Pengumuman & kalender', 'company.php?p=org' => 'Struktur organisasi', 'company.php?p=assets' => 'Aset', 'notifikasi.php' => 'Notifikasi', 'files.php' => 'File', 'activity.php' => 'Log aktivitas', 'reports' => 'Laporan']],
         'settings' => ['Pengaturan', 'settings', 'settings.php'],
     ];
     if (empty($CONFIG['use_shifts'])) unset($mods['time'][2]['shifts'], $mods['time'][2]['swaps']);   // no shift work here; set 'use_shifts' => true in config.php to bring them back
