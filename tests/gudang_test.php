@@ -53,6 +53,12 @@ $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB2', 'ter
     ['2' => ['2026-04-02' => 1]], ['susi'], ['1' => ['2026-04-02' => '0'], '2' => ['2026-04-05' => '1']]);
 check('a decision wins over the rule', [$k['rows'][1]['here'], $k['rows'][2]['here']], [0, 2]);
 check('a day confirmed as present is a working day', $k['days'], 2);
+$lostTest = function ($decided) use ($ln) {
+    $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-07-27', 'SH1', 'kirim', 'H08'), $ln('2026-07-27', 'SH1', 'kirim', 'H11'), $ln('2026-07-28', 'SH2', 'kirim', 'H11')], ['1' => ['2026-07-24' => '08:00']], ['susi'], $decided);
+    return [$k['lost'], $k['days'], $k['rows'][1]['kirim'], array_keys($k['rows'][1]['flags']), array_keys($k['rows'][2]['flags'])];
+};
+check('two worked, nobody scanned: the scans are missing, nobody is marked; one alone is still marked', $lostTest([]), [['2026-07-27'], 1, 10, [], ['2026-07-28']]);
+check('a day someone decided by hand is handled per person again', $lostTest(['1' => ['2026-07-27' => '1']]), [[], 2, 10, ['2026-07-27'], ['2026-07-27', '2026-07-28']]);
 $offTest = function ($decided) use ($ln) {
     $o = ['2026-05-28' => 'Cuti bersama', '2026-05-31' => 'Hari Minggu'];
     $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-05-28', 'TB7', 'terima', 'H08', 'susi', '2026-05-28'), $ln('2026-05-31', 'TB6', 'terima', 'H11', 'susi', '2026-05-31')],

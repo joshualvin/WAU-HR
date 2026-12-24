@@ -396,16 +396,18 @@ switch ($tab) {
                 $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['off'] && $f['ok'] !== 0 ? 'Lembur' : ($f['count'] ? 'Ya' : 'Tidak'), ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
             }
             $data[] = [$pin, $emp($pin, 'pegawai_nama'), $num($k['terima']), $num($k['kirim']), $num($k['terima'] + $k['kirim']), $num($k['kg']), $k['here'], $kpi['days'],
-                       $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' : '', $k['offdays'] ?: '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
+                       $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' . ($kpi['lost'] ? ' *' : '') : '', $k['offdays'] ?: '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
             $tot = [$tot[0] + $k['terima'], $tot[1] + $k['kirim'], $tot[2] + $k['kg']];
         }
-        if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', '', ''];
+        $lost = $kpi['lost'] ? '* ' . count($kpi['lost']) . ' hari kerja tanpa scan mesin (' . date('d-m', strtotime($kpi['lost'][0])) . ' s/d ' . date('d-m-Y', strtotime(end($kpi['lost']))) . ')' : '';   // in the total row, so it is in the CSV too
+        if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', '', $lost];
         if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan tetapi tidak ada scan, atau masuk pada hari Minggu / libur', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
         $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
             ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung.'],
             ['Masuk hari libur', 'Hari scan pada hari Minggu, hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir, juga setelah dikonfirmasi.'],
             ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar dengan tanggal yang sama dengan tanggal terima barang.']]];
+        if ($lost) $side[count($side) - 1][2][] = [$lost, 'Tidak ada satu pun scan tim gudang, padahal WAU ERP mencatat pekerjaan. Hari itu belum dihitung: kehadiran di atas baru dari ' . $kpi['days'] . ' hari yang ada scannya. Begitu scannya dimasukkan, hari itu ikut dihitung sendiri. Roll dan berat sudah lengkap.'];
         break;
 
     case 'awal':   // arrived before the scheduled start; paid as lembur only for early_ot_pins (Heni, Yanuar, Fredy)
