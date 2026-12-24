@@ -356,15 +356,19 @@ switch ($tab) {
         if ($err) { $side = [['Data tidak lengkap', ['Keterangan'], [[$err]]]]; break; }   // no half-filled KPI
         $crew = gudang_crew();
         $scans = [];
-        foreach (q('SELECT DISTINCT pin, DATE(scan_date) d FROM att_log WHERE scan_date >= ? AND scan_date < ? + INTERVAL 1 DAY AND pin IN (' . implode(',', array_fill(0, count($crew), '?')) . ')',
-                   array_merge([$from, $to], array_map('strval', array_keys($crew)))) as $r) $scans[$r['pin']][$r['d']] = 1;
+        foreach (q('SELECT pin, DATE(scan_date) d, MIN(TIME(scan_date)) a, MAX(TIME(scan_date)) b FROM att_log WHERE scan_date >= ? AND scan_date < ? + INTERVAL 1 DAY AND pin IN (' . implode(',', array_fill(0, count($crew), '?')) . ') GROUP BY pin, d',
+                   array_merge([$from, $to], array_map('strval', array_keys($crew)))) as $r) $scans[$r['pin']][$r['d']] = substr($r['a'], 0, 5) . ($r['a'] === $r['b'] ? '' : '–' . substr($r['b'], 0, 5));
         ensure_kpi_table();
         $decided = $by = [];
         foreach (q('SELECT pin, tgl, ok, decided_by FROM web_kpi_day WHERE tgl BETWEEN ? AND ?', [$from, $to]) as $r) { $decided[$r['pin']][$r['tgl']] = $r['ok']; $by[$r['pin']][$r['tgl']] = $r['decided_by']; }
-        $holidays = q('SELECT libur_tgl, 1 FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
+        $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
         $off = [];
         foreach (array_keys($crew) as $pin) {
-            for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) if (isset($holidays[$d]) || (isset($info[$pin]) && work_hours_for($info[$pin]['pegawai_id'], $d)[1])) $off[$pin][$d] = 1;
+            for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+                if (date('w', strtotime($d)) === '0') $name = 'Hari Minggu';
+                else $name = isset($holidays[$d]) ? $holidays[$d] : 'Libur jadwal';
+                if (isset($holidays[$d]) || (isset($info[$pin]) && work_hours_for($info[$pin]['pegawai_id'], $d)[1])) $off[$pin][$d] = $name;
+            }
         }
         $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided, $off);
         $num = function ($x) { return number_format($x, 2, ',', '.'); };
@@ -374,20 +378,20 @@ switch ($tab) {
             if (!$wanted($pin)) continue;
             $open = [];
             foreach ($k['flags'] as $d => $f) {
-                if ($f['ok'] === null && !$f['off']) $open[] = date('d-m', strtotime($d));
+                if ($f['ok'] === null) $open[] = $f['off'] ? substr(fmt_date($d), 0, 9) . ' (libur)' : date('d-m', strtotime($d));
                 $state = $f['ok'] === null ? 'Belum dikonfirmasi' : ($f['ok'] ? 'Hadir' : 'Tidak hadir') . ' (' . $by[$pin][$d] . ')';
-                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['count'] ? 'Ya' : 'Tidak', $f['off'] ? '' : ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
+                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['off'] && $f['ok'] !== 0 ? 'Lembur' : ($f['count'] ? 'Ya' : 'Tidak'), ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
             }
             $data[] = [$pin, $emp($pin, 'pegawai_nama'), $num($k['terima']), $num($k['kirim']), $num($k['terima'] + $k['kirim']), $num($k['kg']), $k['here'], $kpi['days'],
                        $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' : '', $k['offdays'] ?: '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
             $tot = [$tot[0] + $k['terima'], $tot[1] + $k['kirim'], $tot[2] + $k['kg']];
         }
         if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', '', ''];
-        if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan di WAU ERP tetapi tidak ada scan', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
+        if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan tetapi tidak ada scan, atau masuk pada hari Minggu / libur', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
         $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
             ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung.'],
-            ['Masuk hari libur', 'Hari scan pada hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir.'],
+            ['Masuk hari libur', 'Hari scan pada hari Minggu, hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir, juga setelah dikonfirmasi.'],
             ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar dengan tanggal yang sama dengan tanggal terima barang.']]];
         break;
 

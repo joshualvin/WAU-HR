@@ -53,7 +53,14 @@ $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB2', 'ter
     ['2' => ['2026-04-02' => 1]], ['susi'], ['1' => ['2026-04-02' => '0'], '2' => ['2026-04-05' => '1']]);
 check('a decision wins over the rule', [$k['rows'][1]['here'], $k['rows'][2]['here']], [0, 2]);
 check('a day confirmed as present is a working day', $k['days'], 2);
-$k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-05-31', 'TB6', 'terima', 'H11', 'susi', '2026-05-31')], ['1' => ['2026-05-28' => 1, '2026-05-29' => 1]], ['susi'],
-    ['2' => ['2026-05-31' => '1']], ['1' => ['2026-05-28' => 1, '2026-05-31' => 1], '2' => ['2026-05-28' => 1, '2026-05-31' => 1]]);
-check('a non-working day is lembur only: no working day, no day present, nothing to confirm', [$k['days'], $k['rows'][1]['here'], $k['rows'][1]['offdays'], $k['rows'][2]['here'], $k['rows'][2]['flags']['2026-05-31']['count'], $k['rows'][2]['flags']['2026-05-31']['ok']], [1, 1, 1, 0, false, null]);
+$offTest = function ($decided) use ($ln) {
+    $o = ['2026-05-28' => 'Cuti bersama', '2026-05-31' => 'Hari Minggu'];
+    $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-05-28', 'TB7', 'terima', 'H08', 'susi', '2026-05-28'), $ln('2026-05-31', 'TB6', 'terima', 'H11', 'susi', '2026-05-31')],
+        ['1' => ['2026-05-28' => '08:00–17:00', '2026-05-29' => '08:00']], ['susi'], $decided, ['1' => $o, '2' => $o]);
+    return [$k['days'], $k['rows'][1]['here'], $k['rows'][1]['offdays'], $k['rows'][2]['here'], $k['rows'][2]['offdays'], $k['rows'][1]['flags'], $k['rows'][2]['flags']];
+};
+$flag = function ($doc, $why, $ok) { return ['docs' => [$doc], 'why' => $why, 'count' => false, 'off' => true, 'ok' => $ok]; };
+check('a non-working day is lembur only, and marked with the scan or without', $offTest([]),
+      [1, 1, 1, 0, 0, ['2026-05-28' => $flag('TB7', 'Cuti bersama: scan 08:00–17:00', null)], ['2026-05-31' => $flag('TB6', 'Hari Minggu: tidak scan', null)]]);
+check('deciding a non-working day changes the lembur days only', array_slice($offTest(['1' => ['2026-05-28' => '0'], '2' => ['2026-05-31' => '1']]), 0, 5), [1, 1, 0, 0, 1]);
 echo "gudang_test: $ok checks passed\n";
