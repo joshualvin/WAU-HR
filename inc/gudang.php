@@ -139,6 +139,25 @@ function gudang_quarter($today)
     return [date('Y-m-21', strtotime(substr($to, 0, 7) . '-01 -3 months')), $to];
 }
 
+/** The pay quarter a day falls in. */
+function gudang_quarter_of($day)
+{
+    return gudang_quarter(date('Y-m-d', strtotime($day . ' +3 months')));
+}
+
+/** Quarters to choose from, newest first: [first day => "Kuartal 1 2026 (21 Des 2025 – 20 Mar 2026)"]: the running one and the ones before, 8 or as far back as $from. */
+function gudang_quarters($today, $from)
+{
+    $months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    $day = function ($d) use ($months) { return (int)substr($d, 8, 2) . ' ' . $months[(int)substr($d, 5, 2) - 1] . ' ' . substr($d, 0, 4); };
+    $out = [];
+    for ($d = max($today, $from); count($out) < 8 || $d >= $from; $d = date('Y-m-d', strtotime("$a -1 day"))) {
+        list($a, $b) = gudang_quarter_of($d);
+        $out[$a] = 'Kuartal ' . (int)substr($b, 5, 2) / 3 . ' ' . substr($b, 0, 4) . ' (' . $day($a) . ' – ' . $day($b) . ')' . ($a <= $today && $today <= $b ? ', berjalan' : '');
+    }
+    return $out;
+}
+
 /** Decisions on the marked days of the KPI (work in the main system, no scan): ok 1 = present, 0 = not present; no row = not confirmed yet. */
 function ensure_kpi_table()
 {

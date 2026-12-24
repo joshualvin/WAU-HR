@@ -20,6 +20,8 @@ page_header('Laporan Absensi', 'report.php');
     <input type="hidden" name="tab" value="<?= h($tab) ?>">
     <?php if ($tab === 'tahunan'): ?>
       <label>Tahun <input type="number" name="year" value="<?= $year ?>" style="width:90px"></label>
+    <?php elseif ($quarters): ?>
+      <label>Kuartal <select name="from"><?= options($quarters, $from) ?></select></label>
     <?php else: ?>
       <label>Tanggal <input type="date" name="from" value="<?= h($from) ?>"></label>
       <label>s/d <input type="date" name="to" value="<?= h($to) ?>"></label>

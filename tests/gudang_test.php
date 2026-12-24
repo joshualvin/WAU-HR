@@ -36,6 +36,11 @@ check('quarter after 20 December', gudang_quarter('2026-12-24'), ['2026-09-21', 
 check('quarter on its last day is not finished yet', gudang_quarter('2026-06-20'), ['2025-12-21', '2026-03-20']);
 check('quarter just finished', gudang_quarter('2026-06-21'), ['2026-03-21', '2026-06-20']);
 check('quarter in January', gudang_quarter('2027-01-05'), ['2026-09-21', '2026-12-20']);
+check('the quarter a day falls in, first and last day too', array_map(function ($d) { return implode(' ', gudang_quarter_of($d)); }, ['2025-12-21', '2026-01-31', '2026-03-20', '2026-06-21', '2026-08-31', '2026-11-30', '2026-12-20', '2026-12-21']),
+      ['2025-12-21 2026-03-20', '2025-12-21 2026-03-20', '2025-12-21 2026-03-20', '2026-06-21 2026-09-20', '2026-06-21 2026-09-20', '2026-09-21 2026-12-20', '2026-09-21 2026-12-20', '2026-12-21 2027-03-20']);
+$qs = gudang_quarters('2026-12-24', '2026-09-21');
+check('quarters to choose from', [count($qs), array_slice($qs, 0, 2), isset($qs['2025-03-21']), count(gudang_quarters('2026-12-24', '2023-12-21'))],
+      [8, ['2026-12-21' => 'Kuartal 1 2027 (21 Des 2026 – 20 Mar 2027), berjalan', '2026-09-21' => 'Kuartal 4 2026 (21 Sep 2026 – 20 Des 2026)'], true, 13]);
 $ln = function ($d, $doc, $kind, $code, $by = '', $rec = '', $rolls = 10) { return ['date' => $d, 'doc' => $doc, 'kind' => $kind, 'code' => $code, 'rolls' => $rolls, 'kg' => 100, 'by' => $by, 'received' => $rec]; };
 $k = gudang_kpi(['1' => ['H08', 'K04'], '2' => ['H11']], [
     $ln('2026-04-01', 'SH1', 'kirim', 'K04'), $ln('2026-04-01', 'TB1', 'terima', 'H08', 'Henny', '2026-04-01', 2.5), $ln('2026-04-01', 'SH1', 'kirim', 'H99'),

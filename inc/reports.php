@@ -41,6 +41,8 @@ $to = get('to', $periodTo);
 if (!valid_date($from)) $from = $periodFrom;
 if (!valid_date($to)) $to = $periodTo;
 if ($from > $to) $to = $from;
+$quarters = null;     // KPI Gudang is chosen per quarter: any date means the quarter it falls in
+if ($tab === 'kpigudang') { list($from, $to) = gudang_quarter_of($from); $quarters = gudang_quarters(date('Y-m-d'), $from); }
 $year = (int)get('year', substr($to, 0, 4));
 if ($tab === 'tahunan') { $from = "$year-01-01"; $to = min("$year-12-31", date('Y-m-d')); }
 elseif ((strtotime($to) - strtotime($from)) / 86400 > 92) $to = date('Y-m-d', strtotime($from . ' +92 days'));

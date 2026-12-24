@@ -839,6 +839,7 @@ elseif ($m === 'report'):
   <form class="toolbar" method="get">
     <input type="hidden" name="m" value="report"><input type="hidden" name="tab" value="<?= h($tab) ?>">
     <?php if ($tab === 'tahunan'): ?><input type="number" name="year" value="<?= $year ?>" style="width:90px">
+    <?php elseif ($quarters): ?><select name="from" aria-label="Kuartal"><?php foreach ($quarters as $k => $v): ?><option value="<?= h($k) ?>" <?= $k === $from ? 'selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select>
     <?php elseif (!$noDates): ?><input type="date" name="from" value="<?= h($from) ?>"> s/d <input type="date" name="to" value="<?= h($to) ?>"><?php endif; ?>
     <select name="pegawai_id"><option value="">Semua karyawan</option><?php foreach (employees(true) as $e): ?><option value="<?= (int)$e['pegawai_id'] ?>" <?= (string)$pid === (string)$e['pegawai_id'] ? 'selected' : '' ?>><?= h($e['pegawai_nama']) ?></option><?php endforeach; ?></select>
     <select name="dept"><option value="">Semua departemen</option><?php foreach (lookup('pembagian2') as $k => $v): ?><option value="<?= h($k) ?>" <?= (string)$dept === (string)$k ? 'selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select>
