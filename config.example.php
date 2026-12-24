@@ -32,5 +32,8 @@ return [
     'gudang_openers' => ['9001', '9008', '9005'],   // who opens the warehouse: the head first (Heni), then the backups (Andhy, Susi); the opener's first Margo scan = opening time
     'gudang_open_grace' => 5,   // minutes after the warehouse opened that still count as on time (staff queue at the one machine)
     'gudang_late_from_open' => true,   // warehouse staff are late only from the time the warehouse was opened (when that is after their start)   // report "Jam Gudang": PIN whose first / last scan on the Margo machines is the warehouse open / close time
+    // KPI Gudang: PIN => codes in the main system (default list in inc/gudang.php), and the ERP sign-ins of the warehouse managers
+    // 'gudang_crew' => ['9201' => ['H02', 'K05']],
+    'gudang_managers' => ['Henny', 'susi'],
     'anthropic_api_key' => '',   // HR assistant (assistant.php): API key from console.anthropic.com; also run "composer install"
 ];

@@ -118,3 +118,85 @@ function early_ot_minutes($inM, $startM, $minEot, $maxEot)
     $m = $startM - $inM;
     return $m >= max(1, (int)$minEot) ? min($m, (int)$maxEot ?: $m) : 0;
 }
+
+// ---------- KPI Gudang (quarterly: rolls and weight from WAU ERP, attendance from the scans) ----------
+
+/** Warehouse team of the KPI: PIN => codes in the main system (masterkaryawan). Someone who drives and helps has a code for each. Config 'gudang_crew'. */
+function gudang_crew()
+{
+    global $CONFIG;
+    return !empty($CONFIG['gudang_crew']) ? $CONFIG['gudang_crew'] : [
+        '9201' => ['H02', 'K05'], '9203' => ['H06'], '9205' => ['H08', 'K04'], '9204' => ['H09'],                   // Son, Rahmat, Ferdy, Mustari
+        '9207' => ['H11', 'K41'], '9206' => ['H13'], '9211' => ['H14'], '9212' => ['H01']];                         // Rofik, Primus, Heriyanto, Wahyudi
+}
+
+/** Last finished pay quarter on $today: 21-12 to 20-03, 21-03 to 20-06, 21-06 to 20-09 or 21-09 to 20-12. */
+function gudang_quarter($today)
+{
+    $y = (int)substr($today, 0, 4);
+    $to = ($y - 1) . '-12-20';
+    foreach (['03', '06', '09', '12'] as $m) if ("$y-$m-20" < $today) $to = "$y-$m-20";
+    return [date('Y-m-21', strtotime(substr($to, 0, 7) . '-01 -3 months')), $to];
+}
+
+/** Decisions on the marked days of the KPI (work in the main system, no scan): ok 1 = present, 0 = not present; no row = not confirmed yet. */
+function ensure_kpi_table()
+{
+    db()->exec("CREATE TABLE IF NOT EXISTS web_kpi_day (
+        pin VARCHAR(32) NOT NULL,
+        tgl DATE NOT NULL,
+        ok TINYINT NOT NULL,
+        decided_by VARCHAR(50) NOT NULL DEFAULT '',
+        decided_at DATETIME NOT NULL,
+        PRIMARY KEY (pin, tgl)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+/**
+ * KPI per PIN. $lines = erp_crew() lines, $scans = [pin => [Y-m-d => 1]], $managers = ERP sign-ins of the warehouse managers (Heni AF2, Susi AF4),
+ * $decided = [pin => [Y-m-d => 1 present | 0 not present]].
+ * Every day with work but no scan is a flag on the person. Until it is decided it counts as present only when a manager's unloading record names the
+ * person and the goods were received that same day (or it is a transfer, which has no receipt), on a day someone of the team scanned.
+ * Working days = days anyone of the team scanned, plus days confirmed as present.
+ * Returns ['days' => n, 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'flags' => [date => ['docs', 'why', 'count', 'ok' => 1|0|null]]]]].
+ */
+function gudang_kpi($crew, $lines, $scans, $managers, $decided = [])
+{
+    $managers = array_map('strtolower', $managers);
+    $pinOf = $rows = $open = $work = [];
+    foreach ($crew as $pin => $codes) {
+        foreach ($codes as $c) $pinOf[$c] = $pin;
+        $mine = isset($scans[$pin]) ? $scans[$pin] : [];
+        $open += $mine;
+        $rows[$pin] = ['terima' => 0, 'kirim' => 0, 'kg' => 0, 'here' => count($mine), 'flags' => []];
+    }
+    foreach ($lines as $l) {
+        if (!isset($pinOf[$l['code']])) continue;
+        $pin = $pinOf[$l['code']];
+        $rows[$pin][$l['kind']] += $l['rolls'];
+        $rows[$pin]['kg'] += $l['kg'];
+        if (!isset($scans[$pin][$l['date']])) $work[$pin][$l['date']][] = $l;
+    }
+    $days = $open;
+    foreach ($work as $pin => $dates) {
+        ksort($dates);
+        foreach ($dates as $d => $ls) {
+            $docs = $why = [];
+            $count = false;
+            foreach ($ls as $l) {
+                $docs[] = $l['doc'];
+                if (!isset($open[$d])) $why[] = 'Tidak ada tim gudang yang scan hari itu';
+                elseif ($l['kind'] === 'kirim') $why[] = 'Trip tanpa scan';
+                elseif ($l['received'] !== '' && $l['received'] !== $d) $why[] = 'Tanggal beda: barang diterima ' . date('d-m-Y', strtotime($l['received']));
+                elseif (!in_array(strtolower($l['by']), $managers, true)) $why[] = 'Tidak scan, dicatat oleh ' . $l['by'];
+                else { $count = true; $why[] = 'Tidak scan, dicatat kepala gudang (' . $l['by'] . ')'; }
+            }
+            $ok = isset($decided[$pin][$d]) ? (int)$decided[$pin][$d] : null;
+            if ($ok !== null) $count = $ok === 1;
+            if ($ok === 1) $days[$d] = 1;
+            if ($count) $rows[$pin]['here']++;
+            $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique($docs)), 'why' => implode('; ', array_unique($why)), 'count' => $count, 'ok' => $ok];
+        }
+    }
+    return ['days' => count($days), 'rows' => $rows];
+}

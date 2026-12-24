@@ -54,7 +54,7 @@ page_header('Laporan Absensi', 'report.php');
           <?php if (is_array($cell) && isset($cell['miss'])): ?><td class="miss<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="Tidak scan"></td>
           <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td class="izin<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
           <?php elseif (is_array($cell)): ?><td><?= status_badge($cell['status']) ?></td>
-          <?php else: ?><td class="<?= in_array($i, $groupStart, true) ? 'gl ' : '' ?><?= $headers[$i] === 'Kehadiran' ? 'num ' : '' ?><?= in_array($headers[$i], ['Terlambat', 'Pulang awal'], true) || ($headers[$i] === 'Durasi' && in_array($tab, ['terlambat', 'pulang'], true)) && $cell !== '' ? 'late' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
+          <?php else: ?><td class="<?= in_array($i, $groupStart, true) ? 'gl ' : '' ?><?= $headers[$i] === 'Kehadiran' ? 'num ' : '' ?><?= in_array($headers[$i], ['Terlambat', 'Pulang awal', 'Perlu dicek'], true) || ($headers[$i] === 'Durasi' && in_array($tab, ['terlambat', 'pulang'], true)) && $cell !== '' ? 'late' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
         <?php endforeach; ?></tr>
       <?php endforeach; ?>
       <?php if (!$data): ?><tr><td colspan="<?= count($headers) ?>" class="muted">Tidak ada data.</td></tr><?php endif; ?>
@@ -73,7 +73,7 @@ page_header('Laporan Absensi', 'report.php');
       <div class="card">
         <h2><?= h($s[0]) ?></h2>
         <table><tr><?php foreach ($s[1] as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr>
-          <?php foreach ($s[2] as $row): ?><tr><?php foreach ($row as $c): ?><td><?= h($c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+          <?php foreach ($s[2] as $row): ?><tr><?php foreach ($row as $c): ?><td><?= h(is_array($c) ? $c['text'] : $c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
         </table>
       </div>
     <?php endforeach; ?>

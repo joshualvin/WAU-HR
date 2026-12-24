@@ -83,6 +83,29 @@ function erp_trip_list($from, $to)
 }
 
 /**
+ * Rolls and kg per person per document (trips and unloading) for $from..$to, for KPI Gudang: [[['date', 'doc', 'kind' => kirim|terima, 'code',
+ * 'rolls', 'kg', 'by' => who entered it, 'received' => date or ''], ...], error or null]. Needs the WAU ERP version whose api/hr.php has 'crew'.
+ */
+function erp_crew($from, $to)
+{
+    global $CONFIG;
+    if (!erp_enabled()) return [[], 'WAU ERP belum terhubung: isi erp_token di config.php.'];
+    $url = rtrim(!empty($CONFIG['erp_url']) ? $CONFIG['erp_url'] : 'http://127.0.0.1/wau-erp', '/') . '/api/hr.php?' . http_build_query(['action' => 'crew', 'from' => $from, 'to' => $to]);
+    $ch = curl_init($url);
+    $token = trim($CONFIG['erp_token']);
+    curl_setopt_array($ch, [CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $token, 'X-HR-Token: ' . $token, 'Accept: application/json'],
+                            CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 60]);
+    $res = curl_exec($ch);
+    $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($res === false) return [[], 'Tidak bisa terhubung ke WAU ERP: ' . $err];
+    $json = json_decode($res, true);
+    if ($http === 200 && isset($json['lines'])) return [$json['lines'], null];
+    return [[], "WAU ERP HTTP $http: " . (isset($json['error']) ? $json['error'] : 'jawaban tidak dikenal') . ($http === 400 ? ' (perbarui WAU ERP)' : '')];
+}
+
+/**
  * Per ERP code: dates driven as driver (one per day) and trips sent alone as the only kernet. $trips = erp_trip_list() rows.
  * Returns [code => ['drive' => [Y-m-d...], 'alone' => [Y-m-d per trip...]]].
  */

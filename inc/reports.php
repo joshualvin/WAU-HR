@@ -12,6 +12,7 @@ $tabs = [
     'dl'        => 'Dinas Luar',
     'gudang'    => 'Jam Gudang',
     'antar'     => 'Antar Barang & Bensin',
+    'kpigudang' => 'KPI Gudang',
     'awal'      => 'Datang Awal',
     'cutin'     => 'Cuti Normatif',
     'cutip'     => 'Cuti Pribadi',
@@ -34,6 +35,7 @@ if (!isset($tabs[$tab]) && !isset($hrTabs[$tab])) $tab = 'rekap';
 // default period: the 21st of last month to the 20th of this month (e.g. 21-09 to 20-10 in October)
 $periodFrom = date('Y-m-21', strtotime('first day of last month'));
 $periodTo = date('Y-m-20');
+if ($tab === 'kpigudang') { require_once __DIR__ . '/gudang.php'; list($periodFrom, $periodTo) = gudang_quarter(date('Y-m-d')); }   // a KPI is per pay quarter
 $from = get('from', $periodFrom);
 $to = get('to', $periodTo);
 if (!valid_date($from)) $from = $periodFrom;
@@ -344,6 +346,43 @@ switch ($tab) {
         $side = [['Keterangan', ['Hal', 'Nilai'], [['Periode gaji sampai', fmt_date($to)], ['Sumber', 'Penggajian › Rekap gudang (driver & bensin)'],
                   ['Tarif', 'Driver ' . rupiah($ps['trip_driver']) . '/hari, kirim sendiri ' . rupiah($ps['trip_alone']) . '/trip, bensin ' . rupiah($ps['fuel_per_km']) . '/km'],
                   ['Jarak', implode(', ', array_map(function ($d, $k) { return "$d " . km_text($k) . ' km'; }, array_keys($routes), $routes))]]]];
+        break;
+
+    case 'kpigudang':   // warehouse team: rolls and weight unloaded and delivered (WAU ERP) and attendance (scans)
+        require_once __DIR__ . '/erp.php';
+        global $CONFIG;
+        $headers = ['PIN', 'Nama', 'Roll bongkar', 'Roll kirim', 'Jml roll', 'Berat (kg)', 'Hadir (hari)', 'Hari kerja', 'Kehadiran', 'Perlu dicek'];
+        list($lines, $err) = erp_crew($from, $to);
+        if ($err) { $side = [['Data tidak lengkap', ['Keterangan'], [[$err]]]]; break; }   // no half-filled KPI
+        $crew = gudang_crew();
+        $scans = [];
+        foreach (q('SELECT DISTINCT pin, DATE(scan_date) d FROM att_log WHERE scan_date >= ? AND scan_date < ? + INTERVAL 1 DAY AND pin IN (' . implode(',', array_fill(0, count($crew), '?')) . ')',
+                   array_merge([$from, $to], array_map('strval', array_keys($crew)))) as $r) $scans[$r['pin']][$r['d']] = 1;
+        ensure_kpi_table();
+        $decided = $by = [];
+        foreach (q('SELECT pin, tgl, ok, decided_by FROM web_kpi_day WHERE tgl BETWEEN ? AND ?', [$from, $to]) as $r) { $decided[$r['pin']][$r['tgl']] = $r['ok']; $by[$r['pin']][$r['tgl']] = $r['decided_by']; }
+        $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided);
+        $num = function ($x) { return number_format($x, 2, ',', '.'); };
+        $tot = [0, 0, 0];
+        $flags = [];
+        foreach ($kpi['rows'] as $pin => $k) {
+            if (!$wanted($pin)) continue;
+            $open = [];
+            foreach ($k['flags'] as $d => $f) {
+                if ($f['ok'] === null) $open[] = date('d-m', strtotime($d));
+                $state = $f['ok'] === null ? 'Belum dikonfirmasi' : ($f['ok'] ? 'Hadir' : 'Tidak hadir') . ' (' . $by[$pin][$d] . ')';
+                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['count'] ? 'Ya' : 'Tidak', ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
+            }
+            $data[] = [$pin, $emp($pin, 'pegawai_nama'), $num($k['terima']), $num($k['kirim']), $num($k['terima'] + $k['kirim']), $num($k['kg']), $k['here'], $kpi['days'],
+                       $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' : '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
+            $tot = [$tot[0] + $k['terima'], $tot[1] + $k['kirim'], $tot[2] + $k['kg']];
+        }
+        if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', ''];
+        if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan di WAU ERP tetapi tidak ada scan', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
+        $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
+            ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
+            ['Hari kerja', 'Hari dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir.'],
+            ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar dengan tanggal yang sama dengan tanggal terima barang.']]];
         break;
 
     case 'awal':   // arrived before the scheduled start; paid as lembur only for early_ot_pins (Heni, Yanuar, Fredy)

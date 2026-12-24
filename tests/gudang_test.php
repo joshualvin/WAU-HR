@@ -30,4 +30,27 @@ check('office first, the order inside a part stays, people counted once', report
       [[['9002', 'b'], ['9201', 'a'], ['9201', 'c']], [0 => 'Kantor (1 orang)', 1 => 'Gudang (1 orang)']]);
 check('only one part: no titles', report_sections([['9201', 'a']], ['Kantor', 'Gudang'], $part), [[['9201', 'a']], []]);
 check('no rows', report_sections([], ['Kantor', 'Gudang'], $part), [[], []]);
+
+// KPI Gudang
+check('quarter after 20 December', gudang_quarter('2026-12-24'), ['2026-09-21', '2026-12-20']);
+check('quarter on its last day is not finished yet', gudang_quarter('2026-06-20'), ['2025-12-21', '2026-03-20']);
+check('quarter just finished', gudang_quarter('2026-06-21'), ['2026-03-21', '2026-06-20']);
+check('quarter in January', gudang_quarter('2027-01-05'), ['2026-09-21', '2026-12-20']);
+$ln = function ($d, $doc, $kind, $code, $by = '', $rec = '', $rolls = 10) { return ['date' => $d, 'doc' => $doc, 'kind' => $kind, 'code' => $code, 'rolls' => $rolls, 'kg' => 100, 'by' => $by, 'received' => $rec]; };
+$k = gudang_kpi(['1' => ['H08', 'K04'], '2' => ['H11']], [
+    $ln('2026-04-01', 'SH1', 'kirim', 'K04'), $ln('2026-04-01', 'TB1', 'terima', 'H08', 'Henny', '2026-04-01', 2.5), $ln('2026-04-01', 'SH1', 'kirim', 'H99'),
+    $ln('2026-04-02', 'TB2', 'terima', 'H08', 'SUSI', '2026-04-02'), $ln('2026-04-02', 'TB3', 'terima', 'H08', 'Guest', '2026-04-02'),   // a manager says present
+    $ln('2026-04-03', 'MS1', 'terima', 'H08', 'Henny'),                    // transfer without a receipt date
+    $ln('2026-04-01', 'TB4', 'terima', 'H11', 'Henny', '2026-04-02'),      // received a day later
+    $ln('2026-04-05', 'TB5', 'terima', 'H11', 'Henny', '2026-04-05')],     // nobody scanned that day
+    ['1' => ['2026-04-01' => 1], '2' => ['2026-04-02' => 1, '2026-04-03' => 1]], ['Henny', 'susi']);
+check('working days = days anyone scanned', $k['days'], 3);
+check('both codes add up, others are left out', [$k['rows'][1]['kirim'], $k['rows'][1]['terima'], $k['rows'][1]['kg']], [10, 32.5, 500]);
+$f = function ($k, $pin) { return array_map(function ($x) { return [$x['count'], $x['ok'], $x['why']]; }, $k['rows'][$pin]['flags']); };
+check('a manager record counts until decided', [$k['rows'][1]['here'], $f($k, 1)], [3, ['2026-04-02' => [true, null, 'Tidak scan, dicatat kepala gudang (SUSI); Tidak scan, dicatat oleh Guest'], '2026-04-03' => [true, null, 'Tidak scan, dicatat kepala gudang (Henny)']]]);
+check('other work without a scan is only marked', [$k['rows'][2]['here'], $f($k, 2)], [2, ['2026-04-01' => [false, null, 'Tanggal beda: barang diterima 02-04-2026'], '2026-04-05' => [false, null, 'Tidak ada tim gudang yang scan hari itu']]]);
+$k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB2', 'terima', 'H08', 'susi', '2026-04-02'), $ln('2026-04-05', 'TB5', 'terima', 'H11', 'Guest', '2026-04-05')],
+    ['2' => ['2026-04-02' => 1]], ['susi'], ['1' => ['2026-04-02' => '0'], '2' => ['2026-04-05' => '1']]);
+check('a decision wins over the rule', [$k['rows'][1]['here'], $k['rows'][2]['here']], [0, 2]);
+check('a day confirmed as present is a working day', $k['days'], 2);
 echo "gudang_test: $ok checks passed\n";

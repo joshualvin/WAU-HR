@@ -62,6 +62,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $a = (int)post('a'); $b = (int)post('b');
         if (!valid_date(post('tgl')) || !$a || !$b || $a === $b) flash('Pilih tanggal dan dua karyawan yang berbeda.', 'err');
         else { save_swap(post('tgl'), $a, $b, post('alasan')); audit('swap_add', "$a <-> $b " . post('tgl')); flash('Tukar shift disimpan.'); }
+    } elseif ($action === 'kpi_day' && $me['role'] === 'admin') {   // KPI Gudang: was the person at work on a day without a scan?
+        require_once __DIR__ . '/inc/gudang.php';
+        ensure_kpi_table();
+        $pin = post('pin'); $tgl = post('tgl'); $ok = post('ok');
+        if (!isset(gudang_crew()[$pin]) || !valid_date($tgl) || !in_array($ok, ['1', '0', ''], true)) flash('Data konfirmasi tidak benar.', 'err');
+        else {
+            if ($ok === '') q('DELETE FROM web_kpi_day WHERE pin = ? AND tgl = ?', [$pin, $tgl]);
+            else q('REPLACE INTO web_kpi_day (pin, tgl, ok, decided_by, decided_at) VALUES (?, ?, ?, ?, ?)', [$pin, $tgl, (int)$ok, actor(), date('Y-m-d H:i:s')]);
+            audit('kpi_day', "$pin $tgl " . ['1' => 'hadir', '0' => 'tidak hadir', '' => 'dibatalkan'][$ok]);
+            flash($ok === '' ? 'Konfirmasi dibatalkan.' : 'Konfirmasi disimpan.');
+        }
     } elseif ($action === 'swap_delete') {
         q('DELETE FROM tukar_jam WHERE tukar_tgl = ? AND pegawai_id1 = ? AND pegawai_id2 = ?', [post('tgl'), (int)post('a'), (int)post('b')]);
         flash('Tukar shift dihapus.');
@@ -172,6 +183,19 @@ function decide_buttons($r, $csrf, $back)
     foreach (['approve' => ['primary', 'Setujui'], 'reject' => ['outline', 'Tolak']] as $act => $b) {
         $out .= '<form method="post" class="inline">' . $csrf . '<input type="hidden" name="action" value="' . $act . '"><input type="hidden" name="back" value="' . $back . '">'
               . izin_key_fields($r) . '<button class="btn small ' . $b[0] . '">' . $b[1] . '</button></form> ';
+    }
+    return $out;
+}
+
+/** KPI Gudang: state of a marked day, with the buttons to decide it (admin). */
+function kpi_day_cell($c, $admin, $csrf, $back)
+{
+    list($pin, $tgl, $ok) = $c['kpi'];
+    $out = h($c['text']);
+    if (!$admin) return $out;
+    foreach ($ok === null ? ['1' => 'Hadir', '0' => 'Tidak hadir'] : ['' => 'Ubah'] as $v => $label) {
+        $out .= ' <form method="post" class="inline no-print">' . $csrf . '<input type="hidden" name="action" value="kpi_day"><input type="hidden" name="back" value="' . $back . '"><input type="hidden" name="pin" value="' . h($pin)
+              . '"><input type="hidden" name="tgl" value="' . h($tgl) . '"><input type="hidden" name="ok" value="' . $v . '"><button class="btn small outline">' . $label . '</button></form>';
     }
     return $out;
 }
@@ -778,6 +802,7 @@ elseif ($m === 'reports'):
             'gudang' => ['Jam gudang', 'Jam gudang buka dan tutup per hari, dari scan pertama dan terakhir Kabag gudang di mesin Margo.'],
             'dl' => ['Dinas luar', 'Hari dinas luar per karyawan dengan rentang tanggalnya.'],
             'antar' => ['Antar barang & bensin', 'Hari driver, trip kirim sendiri dan perjalanan kantor–gudang per karyawan dengan insentif dan bensinnya (dari Rekap gudang).'],
+            'kpigudang' => ['KPI gudang', 'Roll dan berat yang dibongkar dan dikirim serta kehadiran tim gudang, per kuartal gaji (21–20).'],
             'awal' => ['Datang awal', 'Siapa datang sebelum jam masuk, berapa lama, dan apakah dibayar sebagai lembur.'],
         ],
         'Cuti & Izin' => [
@@ -802,7 +827,7 @@ elseif ($m === 'reports'):
 // ======================================================================= Laporan (one report)
 elseif ($m === 'report'):
     $titles = ['rekap' => 'Ringkasan kehadiran', 'harian' => 'Detail kehadiran', 'kartushift' => 'Kartu shift', 'scanlog' => 'Log kehadiran', 'terlambat' => 'Keterlambatan',
-               'pulang' => 'Pulang awal', 'lembur' => 'Lembur', 'scan1x' => 'Scan tidak lengkap', 'luar' => 'Masuk di hari libur', 'tahunan' => 'Rekap tahunan', 'gudang' => 'Jam gudang', 'dl' => 'Dinas luar', 'antar' => 'Antar barang & bensin', 'awal' => 'Datang awal',
+               'pulang' => 'Pulang awal', 'lembur' => 'Lembur', 'scan1x' => 'Scan tidak lengkap', 'luar' => 'Masuk di hari libur', 'tahunan' => 'Rekap tahunan', 'gudang' => 'Jam gudang', 'dl' => 'Dinas luar', 'antar' => 'Antar barang & bensin', 'kpigudang' => 'KPI gudang', 'awal' => 'Datang awal',
                'izin' => 'Cuti & izin', 'saldo' => 'Saldo cuti', 'cutin' => 'Cuti normatif', 'cutip' => 'Cuti pribadi', 'karyawan' => 'Data karyawan', 'kartu' => 'Kartu scanlog'];
     $q = ['m' => 'report', 'tab' => $tab, 'from' => $from, 'to' => $to, 'pegawai_id' => $pid, 'dept' => $dept, 'sort' => $sort, 'jenis' => $jenis, 'min' => $minDur, 'year' => $year];
     $perPage = 200;
@@ -833,7 +858,7 @@ elseif ($m === 'report'):
       <?php if (is_array($cell) && isset($cell['miss'])): ?><td style="<?= $gl ?>background:var(--bad-soft)"></td>
       <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td style="<?= $gl ?>" class="izin" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
       <?php elseif (is_array($cell)): ?><td style="<?= $gl ?>"><?= status_badge($cell['status']) ?></td>
-      <?php else: ?><td style="<?= $gl ?>" class="<?= in_array($headers[$i], ['Terlambat', 'Pulang awal'], true) && $cell !== '' ? 'red' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
+      <?php else: ?><td style="<?= $gl ?>" class="<?= in_array($headers[$i], ['Terlambat', 'Pulang awal', 'Perlu dicek'], true) && $cell !== '' ? 'red' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
     <?php endforeach; ?></tr><?php endforeach; ?>
     </tbody></table></div>
     <?php if (!$data): ?><div class="empty"><strong>Tidak ada data</strong>Ubah periode atau filter.</div><?php endif; ?>
@@ -845,7 +870,7 @@ elseif ($m === 'report'):
   <?php if (!empty($side)): foreach ($side as $sd): ?>   <!-- notes and summaries under the table -->
   <div class="tablecard" style="margin-top:12px"><div class="tablescroll"><table>
     <thead><tr><th colspan="<?= count($sd[1]) ?>"><?= h($sd[0]) ?></th></tr><tr><?php foreach ($sd[1] as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr></thead><tbody>
-    <?php foreach ($sd[2] as $row): ?><tr><?php foreach ($row as $c): ?><td style="white-space:normal"><?= h($c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+    <?php foreach ($sd[2] as $row): ?><tr><?php foreach ($row as $c): ?><td style="white-space:normal"><?= is_array($c) ? kpi_day_cell($c, $me['role'] === 'admin', $csrf, $back) : h($c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
   </tbody></table></div></div>
   <?php endforeach; endif; ?>
 <?php
