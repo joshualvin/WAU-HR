@@ -510,6 +510,7 @@ body.busy::after { content: "Memproses…"; position: fixed; left: 50%; top: 45%
 table.rep th { white-space: normal; font-size: 10.5px; line-height: 1.15; vertical-align: bottom; padding: 5px 4px; min-width: 30px; }
 table.rep td { font-size: 11px; padding: 3px 4px; }
 table.rep td.izin, table.rep tr.izin:not(.sel) td { background: #ffe58f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* leave days, also on paper */
+table.rep td.libur { background: #a9d3ff !important; color: #10243b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* scans on a Sunday or holiday, also on paper */
 table.rep td:nth-child(n+2) { white-space: normal; min-width: 28px; max-width: 150px; }
 table.rep tr.sec td { max-width: none; white-space: nowrap; padding-block: 6px; font-weight: 700; background: var(--canvas); border-block: 1px solid var(--line-strong); box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* Kantor / Gudang */
 @media print {

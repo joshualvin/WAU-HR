@@ -857,6 +857,7 @@ elseif ($m === 'report'):
     <?php foreach ($shown as $n => $row): ?><?= $sectionRow(($page - 1) * $perPage + $n, $n === 0) ?><tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): $gl = in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line);' : ''; ?>
       <?php if (is_array($cell) && isset($cell['miss'])): ?><td style="<?= $gl ?>background:var(--bad-soft)"></td>
       <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td style="<?= $gl ?>" class="izin" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
+      <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td style="<?= $gl ?>" class="libur" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
       <?php elseif (is_array($cell)): ?><td style="<?= $gl ?>"><?= status_badge($cell['status']) ?></td>
       <?php else: ?><td style="<?= $gl ?>" class="<?= in_array($headers[$i], ['Terlambat', 'Pulang awal', 'Perlu dicek'], true) && $cell !== '' ? 'red' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
     <?php endforeach; ?></tr><?php endforeach; ?>

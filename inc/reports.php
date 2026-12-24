@@ -72,6 +72,16 @@ $daily = function () use ($from, $to, $pid, $wanted, $sort) {
     });
     return $rows;
 };
+/** Name of a non-working day of this person (Sunday, holiday, or free in the schedule), else null. */
+$offName = function ($pin, $d) use ($info, $from, $to) {
+    static $holidays = null;
+    if ($holidays === null) $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
+    $sunday = date('w', strtotime($d)) === '0';
+    if (isset($holidays[$d])) return $sunday ? 'Hari Minggu' : $holidays[$d];
+    list($jk, $free) = isset($info[$pin]) ? work_hours_for($info[$pin]['pegawai_id'], $d) : [null, false];
+    return $free || (!$jk && $sunday) ? ($sunday ? 'Hari Minggu' : 'Libur jadwal') : null;
+};
+$offLegend = [['Keterangan', ['Warna', 'Arti'], [['Biru', 'Scan pada hari Minggu, hari libur atau cuti bersama: lembur.']]]];
 $earlyPaid = early_ot_pins();   // early arrival counts as lembur
 $note = function ($r) use ($earlyPaid) {
     $early = !empty($r['early_in']) && isset($earlyPaid[(string)$r['pin']]) ? ['Datang awal ' . fmt_minutes($r['early_in']) . ' dihitung sebagai lembur'] : [];
@@ -127,7 +137,9 @@ switch ($tab) {
         $headers = array_merge(['PIN', 'Nama', 'Tanggal'], array_map(function ($i) { return "Scan $i"; }, range(1, $max)));
         foreach ($cards as $k => $times) {
             list($pin, $d) = explode('|', $k);
-            $data[] = array_merge([$pin, $emp($pin, 'pegawai_nama'), fmt_date($d)], array_pad(array_slice($times, 0, $max), $max, ''));
+            $row = array_merge([fmt_date($d)], array_slice($times, 0, $max));
+            if ($why = $offName($pin, $d)) { $side = $offLegend; $row = array_map(function ($t) use ($why) { return ['libur' => $why, 'text' => $t]; }, $row); }
+            $data[] = array_merge([$pin, $emp($pin, 'pegawai_nama')], array_pad($row, $max + 1, ''));
         }
         break;
 
@@ -222,6 +234,12 @@ switch ($tab) {
                     if ($in === '' && $out === '') $in = leave_short($why);
                     if (!is_array($in)) $in = $izin($why, $in);
                     if (!is_array($out)) $out = $izin($why, $out);
+                }
+                elseif ($r && $r['off'] && $r['scans']) {   // came in on a Sunday or holiday
+                    $side = $offLegend;
+                    $why = $offName($pin, $d) ?: $r['off'];
+                    if (!is_array($in)) $in = ['libur' => $why, 'text' => $in];
+                    if (!is_array($out)) $out = ['libur' => $why, 'text' => $out];
                 }
                 array_push($cells, $in, $out);
             }
@@ -361,14 +379,9 @@ switch ($tab) {
         ensure_kpi_table();
         $decided = $by = [];
         foreach (q('SELECT pin, tgl, ok, decided_by FROM web_kpi_day WHERE tgl BETWEEN ? AND ?', [$from, $to]) as $r) { $decided[$r['pin']][$r['tgl']] = $r['ok']; $by[$r['pin']][$r['tgl']] = $r['decided_by']; }
-        $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
         $off = [];
         foreach (array_keys($crew) as $pin) {
-            for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
-                if (date('w', strtotime($d)) === '0') $name = 'Hari Minggu';
-                else $name = isset($holidays[$d]) ? $holidays[$d] : 'Libur jadwal';
-                if (isset($holidays[$d]) || (isset($info[$pin]) && work_hours_for($info[$pin]['pegawai_id'], $d)[1])) $off[$pin][$d] = $name;
-            }
+            for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) if ($name = $offName($pin, $d)) $off[$pin][$d] = $name;
         }
         $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided, $off);
         $num = function ($x) { return number_format($x, 2, ',', '.'); };
