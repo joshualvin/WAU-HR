@@ -62,6 +62,11 @@ check('salary tax without thr', pph21(['ptkp' => 'TK/0'], 8000000, 0, '2027-03-2
 check('pay H-7', thr_pay_date('2027-03-10'), '2027-03-03');                       // Wednesday
 check('pay sunday', thr_pay_date('2026-03-22'), '2026-03-14');                    // H-7 = Sunday 15 March -> Saturday
 check('pay holiday', thr_pay_date('2027-03-10', ['2027-03-03', '2027-03-02']), '2027-03-01');
+// a holiday more than half of the staff worked counts as a working day; a decision by hand wins
+$bd = ['2026-12-23' => [1 => 1, 2 => 1, 3 => 1, 4 => 1], '2026-12-24' => [1 => 1, 2 => 1, 3 => 1], '2026-12-25' => [1 => 1, 2 => 1]];
+check('worked holiday', worked_days(['2026-12-24', '2026-12-25', '2027-01-01'], $bd), ['2026-12-24' => [3, 4, [4], true]]);   // exactly half is still a holiday
+check('worked, decided', worked_days(['2026-12-24', '2026-12-25'], $bd, ['2026-12-24' => 0, '2026-12-25' => 1]), ['2026-12-24' => [3, 4, [4], false], '2026-12-25' => [2, 4, [3, 4], true]]);
+check('no scans at all', worked_days(['2026-08-17'], []), []);
 check('skb 2027', lebaran_official()[2027], ['2027-03-10', 1448, 'skb']);
 // Government calendar: day counts as published, every date valid, weekday checks, and the Idul Fitri date agrees with THR
 foreach ([2026 => [17, 8], 2027 => [18, 8]] as $y => $want) {

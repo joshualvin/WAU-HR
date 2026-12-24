@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif (post('t1') !== '' && !valid_time(post('t1')) || post('t2') !== '' && !valid_time(post('t2'))) $addError = 'Isi jam dengan format JJ:MM.';
         else {
             $skipOff = post('skip_off') === '1';
-            $holidays = q('SELECT libur_tgl FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$df, $dt])->fetchAll(PDO::FETCH_COLUMN);
+            $holidays = array_keys(days_off($df, $dt));
             $added = 0;
             $pdo = db();
             $pdo->beginTransaction();

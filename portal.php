@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $added = 0;
             for ($d = $df; $d <= $dt; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
                 list(, $off) = work_hours_for($me['id'], $d);
-                if ($off || q('SELECT 1 FROM libur WHERE libur_tgl = ?', [$d])->fetchColumn()) continue;   // no request on days off
+                if ($off || days_off($d, $d)) continue;   // no request on days off
                 q('INSERT INTO izin (pegawai_id, izin_urutan, izin_tgl_pengajuan, izin_tgl, izin_jenis_id, izin_catatan, izin_status,
                                      cuti_n_id, izin_ket_lain, izin_noscan_time, kat_izin_id, ket_status)
                    VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, NULL, 0, ?)',

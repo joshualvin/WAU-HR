@@ -73,6 +73,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             audit('kpi_day', "$pin $tgl " . ['1' => 'hadir', '0' => 'tidak hadir', '' => 'dibatalkan'][$ok]);
             flash($ok === '' ? 'Konfirmasi dibatalkan.' : 'Konfirmasi disimpan.');
         }
+    } elseif ($action === 'holiday_work' && $me['role'] === 'admin') {   // a holiday most people worked: working day or still a holiday?
+        $tgl = post('tgl'); $v = post('kerja');
+        if (!valid_date($tgl) || !in_array($v, ['1', '0', ''], true)) flash('Data konfirmasi tidak benar.', 'err');
+        else {
+            ensure_holiday_work();
+            if ($v === '') q('DELETE FROM web_holiday_work WHERE tgl = ?', [$tgl]);
+            else q('REPLACE INTO web_holiday_work (tgl, kerja, decided_by, decided_at) VALUES (?, ?, ?, ?)', [$tgl, (int)$v, actor(), date('Y-m-d H:i:s')]);
+            audit('holiday_work', "$tgl " . ['1' => 'hari kerja', '0' => 'tetap libur', '' => 'dibatalkan'][$v]);
+            flash($v === '' ? 'Konfirmasi dibatalkan.' : 'Konfirmasi disimpan.');
+        }
     } elseif ($action === 'swap_delete') {
         q('DELETE FROM tukar_jam WHERE tukar_tgl = ? AND pegawai_id1 = ? AND pegawai_id2 = ?', [post('tgl'), (int)post('a'), (int)post('b')]);
         flash('Tukar shift dihapus.');
@@ -190,9 +200,10 @@ function decide_buttons($r, $csrf, $back)
 /** KPI Gudang: state of a marked day, with the buttons to decide it (admin). */
 function kpi_day_cell($c, $admin, $csrf, $back)
 {
-    list($pin, $tgl, $ok) = $c['kpi'];
     $out = h($c['text']);
     if (!$admin) return $out;
+    if (isset($c['hari'])) return $out . holiday_work_buttons($c['hari'][0], $c['hari'][1], $back);
+    list($pin, $tgl, $ok) = $c['kpi'];
     foreach ($ok === null ? ['1' => 'Hadir', '0' => 'Tidak hadir'] : ['' => 'Ubah'] as $v => $label) {
         $out .= ' <form method="post" class="inline no-print">' . $csrf . '<input type="hidden" name="action" value="kpi_day"><input type="hidden" name="back" value="' . $back . '"><input type="hidden" name="pin" value="' . h($pin)
               . '"><input type="hidden" name="tgl" value="' . h($tgl) . '"><input type="hidden" name="ok" value="' . $v . '"><button class="btn small outline">' . $label . '</button></form>';
@@ -656,7 +667,7 @@ elseif ($m === 'shifts'):
     $days = (int)get('days', 14) === 31 ? 31 : 14;
     $dates = [];
     for ($i = 0; $i < $days; $i++) $dates[] = date('Y-m-d', strtotime($start . " +$i days"));
-    $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$dates[0], end($dates)])->fetchAll(PDO::FETCH_KEY_PAIR);
+    $holidays = days_off($dates[0], end($dates));
     $people = people();
     $dept = get('dept');
     if ($dept !== '') $people = array_filter($people, function ($p) use ($dept) { return (string)$p['pembagian2_id'] === $dept; });
@@ -858,7 +869,7 @@ elseif ($m === 'report'):
     <?php foreach ($shown as $n => $row): ?><?= $sectionRow(($page - 1) * $perPage + $n, $n === 0) ?><tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): $gl = in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line);' : ''; ?>
       <?php if (is_array($cell) && isset($cell['miss'])): ?><td style="<?= $gl ?>background:var(--bad-soft)"></td>
       <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td style="<?= $gl ?>" class="izin" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
-      <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td style="<?= $gl ?>" class="libur" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
+      <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td style="<?= $gl ?>" class="libur<?= isset($cell['cek']) ? ' cek' : '' ?>" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
       <?php elseif (is_array($cell)): ?><td style="<?= $gl ?>"><?= status_badge($cell['status']) ?></td>
       <?php else: ?><td style="<?= $gl ?>" class="<?= in_array($headers[$i], ['Terlambat', 'Pulang awal', 'Perlu dicek'], true) && $cell !== '' ? 'red' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
     <?php endforeach; ?></tr><?php endforeach; ?>

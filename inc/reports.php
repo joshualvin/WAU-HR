@@ -77,17 +77,18 @@ $daily = function () use ($from, $to, $pid, $wanted, $sort) {
 /** Name of a non-working day of this person (Sunday, holiday, or free in the schedule), else null. */
 $offName = function ($pin, $d) use ($info, $from, $to) {
     static $holidays = null;
-    if ($holidays === null) $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
+    if ($holidays === null) $holidays = days_off($from, $to);
     $sunday = date('w', strtotime($d)) === '0';
     if (isset($holidays[$d])) return $sunday ? 'Hari Minggu' : $holidays[$d];
     list($jk, $free) = isset($info[$pin]) ? work_hours_for($info[$pin]['pegawai_id'], $d) : [null, false];
     return $free || (!$jk && $sunday) ? ($sunday ? 'Hari Minggu' : 'Libur jadwal') : null;
 };
+$cek = array_filter(holiday_work($from, $to), function ($w) { return $w['work'] && $w['by'] === null; });   // holidays counted as working days, not checked by hand yet
 $offLegend = [['Keterangan', ['Warna', 'Arti'], [['Biru', 'Scan pada hari Minggu, hari libur atau cuti bersama: lembur.']]]];
 $earlyPaid = early_ot_pins();   // early arrival counts as lembur
-$note = function ($r) use ($earlyPaid) {
+$note = function ($r) use ($earlyPaid, $cek) {
     $early = !empty($r['early_in']) && isset($earlyPaid[(string)$r['pin']]) ? ['Datang awal ' . fmt_minutes($r['early_in']) . ' dihitung sebagai lembur'] : [];
-    return implode('; ', array_merge($r['leave'], $r['off'] ? [$r['off']] : [], $r['missing'] == 100 ? ['Tidak scan masuk'] : [], $r['missing'] == 101 ? ['Tidak scan pulang'] : [], $early));
+    return implode('; ', array_merge($r['leave'], $r['off'] ? [$r['off']] : [], isset($cek[$r['date']]) ? [$cek[$r['date']]['name'] . ': dihitung hari kerja, mohon dicek'] : [], $r['missing'] == 100 ? ['Tidak scan masuk'] : [], $r['missing'] == 101 ? ['Tidak scan pulang'] : [], $early));
 };
 
 /** A highlighted leave cell: ['izin' => full reason for the tooltip, 'text' => what the cell shows]. */
@@ -141,6 +142,7 @@ switch ($tab) {
             list($pin, $d) = explode('|', $k);
             $row = array_merge([fmt_date($d)], array_slice($times, 0, $max));
             if ($why = $offName($pin, $d)) { $side = $offLegend; $row = array_map(function ($t) use ($why) { return ['libur' => $why, 'text' => $t]; }, $row); }
+            elseif (isset($cek[$d])) $row = array_map(function ($t) use ($cek, $d) { return ['libur' => $cek[$d]['name'] . ': dihitung hari kerja', 'text' => $t, 'cek' => 1]; }, $row);
             $data[] = array_merge([$pin, $emp($pin, 'pegawai_nama')], array_pad($row, $max + 1, ''));
         }
         break;
@@ -242,6 +244,11 @@ switch ($tab) {
                     $why = $offName($pin, $d) ?: $r['off'];
                     if (!is_array($in)) $in = ['libur' => $why, 'text' => $in];
                     if (!is_array($out)) $out = ['libur' => $why, 'text' => $out];
+                }
+                elseif ($r && isset($cek[$d])) {
+                    $why = $cek[$d]['name'] . ': dihitung hari kerja';
+                    if (!is_array($in)) $in = ['libur' => $why, 'text' => $in, 'cek' => 1];
+                    if (!is_array($out)) $out = ['libur' => $why, 'text' => $out, 'cek' => 1];
                 }
                 array_push($cells, $in, $out);
             }
@@ -406,7 +413,7 @@ switch ($tab) {
         if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan tetapi tidak ada scan, atau masuk pada hari Minggu / libur', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
         $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
-            ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung.'],
+            ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung, kecuali lebih dari separuh karyawan (kantor dan gudang) masuk.'],
             ['Masuk hari libur', 'Hari scan pada hari Minggu, hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir, juga setelah dikonfirmasi.'],
             ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar dengan tanggal yang sama dengan tanggal terima barang.']]];
         if ($lost) $side[count($side) - 1][2][] = [$lost, 'Tidak ada satu pun scan tim gudang, padahal WAU ERP mencatat pekerjaan. Hari itu belum dihitung: kehadiran di atas baru dari ' . $kpi['days'] . ' hari yang ada scannya. Begitu scannya dimasukkan, hari itu ikut dihitung sendiri. Roll dan berat sudah lengkap.'];
@@ -519,6 +526,13 @@ switch ($tab) {
 }
 
 // office and warehouse staff under their own title: on screen, on paper and in the CSV
+$look = [];   // for checking by hand, under every report that depends on working days
+if (in_array($tab, ['kartu', 'kartushift', 'harian', 'luar', 'lembur', 'rekap', 'kpigudang'], true)) foreach (holiday_work($from, $to) as $d => $w) {
+    $look[] = [fmt_date($d), $w['name'], $w['in'] . ' dari ' . $w['staff'], implode(', ', array_map(function ($pin) use ($emp) { return $emp($pin, 'pegawai_nama') ?: $pin; }, $w['missing'])),
+               ['hari' => [$d, $w], 'text' => holiday_work_text($w)]];
+}
+if ($look) $side = array_merge([['Hari libur yang sebagian besar karyawan masuk: mohon dicek' . ($cek && in_array($tab, ['kartu', 'kartushift'], true) ? ' (warna ungu)' : ''), ['Tanggal', 'Hari libur', 'Masuk', 'Tidak masuk', 'Dihitung sebagai'], $look]], $side ?: []);
+
 $sections = [];
 if (in_array($tab, ['rekap', 'kartu', 'kartushift'], true)) {
     require_once __DIR__ . '/gudang.php';

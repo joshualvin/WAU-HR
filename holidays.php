@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $year = (int)get('year', date('Y'));
 $rows = q('SELECT * FROM libur WHERE YEAR(libur_tgl) = ? ORDER BY libur_tgl', [$year])->fetchAll();
 $have = array_column($rows, 'libur_tgl');
+$worked = holiday_work("$year-01-01", "$year-12-31");
 $gov = gov_holidays($year);
 $missing = array_filter($gov, function ($g) use ($have) { return !in_array($g[0], $have, true); });
 $missingCuti = count(array_filter($missing, function ($g) { return $g[2] === 2; }));
@@ -61,7 +62,7 @@ settings_header('Hari Libur ' . $year, 'settings.php');
     <table>
       <tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th></th></tr>
       <?php foreach ($rows as $r): ?>
-        <tr><td><?= h(fmt_date($r['libur_tgl'])) ?></td><td><?= h($r['libur_keterangan']) ?></td><td><?= h(isset($kinds[$r['libur_status']]) ? $kinds[$r['libur_status']] : '') ?></td>
+        <tr><td><?= h(fmt_date($r['libur_tgl'])) ?></td><td style="white-space:normal"><?= h($r['libur_keterangan']) ?><?php if (isset($worked[$r['libur_tgl']])): $w = $worked[$r['libur_tgl']]; ?><br><span class="tag"><?= $w['in'] ?> dari <?= $w['staff'] ?> masuk: <?= h(holiday_work_text($w)) ?></span><br><?= holiday_work_buttons($r['libur_tgl'], $w, h($_SERVER['REQUEST_URI'])) ?><?php endif; ?></td><td><?= h(isset($kinds[$r['libur_status']]) ? $kinds[$r['libur_status']] : '') ?></td>
           <td><form method="post" class="btn-form" onsubmit="return confirm('Hapus hari libur ini?')"><?= csrf_field() ?>
             <input type="hidden" name="action" value="delete"><input type="hidden" name="tgl" value="<?= h($r['libur_tgl']) ?>">
             <button class="btn small danger">Hapus</button></form></td></tr>
@@ -78,7 +79,7 @@ settings_header('Hari Libur ' . $year, 'settings.php');
       <label>Jenis <select name="status"><?= options($kinds, post('status', '1')) ?></select></label>
       <button class="btn primary">Simpan</button>
     </form>
-    <p class="muted">Hari libur dilewati saat mencari scan tidak lengkap dan input izin.</p>
+    <p class="muted">Hari libur dilewati saat mencari scan tidak lengkap dan input izin. Bila lebih dari separuh karyawan (kantor dan gudang) masuk, hari itu dihitung sebagai hari kerja biasa di semua laporan dan ditandai sampai dicek.</p>
     <h2 style="margin-top:16px">Kalender pemerintah <?= $year ?></h2>
     <?php if (!$gov): ?><p class="muted">SKB 3 Menteri tahun <?= $year ?> belum ada di aplikasi.</p>
     <?php elseif (!$missing): ?><p class="muted">Semua <?= count($gov) ?> tanggal libur nasional dan cuti bersama sudah ada.</p>

@@ -285,7 +285,7 @@ function calculate_payroll($from, $to)
     $pays = pay_data_as_of($to);
     $comps = components_as_of($to);
     $defs = pay_components(false);
-    $holidays = q('SELECT libur_tgl FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_COLUMN);
+    $holidays = array_keys(days_off($from, $to));
     $status = current_employment();
     $approvedOt = $s['ot_requires_approval'] ? approved_overtime($from, $to) : null;
     $claims = reimbursements_for_period($to);

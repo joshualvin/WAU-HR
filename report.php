@@ -55,7 +55,7 @@ page_header('Laporan Absensi', 'report.php');
         <tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): ?>
           <?php if (is_array($cell) && isset($cell['miss'])): ?><td class="miss<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="Tidak scan"></td>
           <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td class="izin<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
-          <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td class="libur<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
+          <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td class="libur<?= isset($cell['cek']) ? ' cek' : '' ?><?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
           <?php elseif (is_array($cell)): ?><td><?= status_badge($cell['status']) ?></td>
           <?php else: ?><td class="<?= in_array($i, $groupStart, true) ? 'gl ' : '' ?><?= $headers[$i] === 'Kehadiran' ? 'num ' : '' ?><?= in_array($headers[$i], ['Terlambat', 'Pulang awal', 'Perlu dicek'], true) || ($headers[$i] === 'Durasi' && in_array($tab, ['terlambat', 'pulang'], true)) && $cell !== '' ? 'late' : '' ?>"><?= h($cell) ?></td><?php endif; ?>
         <?php endforeach; ?></tr>

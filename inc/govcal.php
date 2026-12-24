@@ -42,3 +42,21 @@ function gov_official($year)
 {
     return in_array((int)$year, [2026, 2027], true);
 }
+
+/**
+ * Holidays the company worked through: more than half of the staff in use at that time (anyone with a scan from two weeks before to two weeks after,
+ * office and warehouse) came in. $byDay = [Y-m-d => [pin => 1]], $decided = [Y-m-d => 1 working day | 0 holiday] by hand, which always wins.
+ * Returns [Y-m-d => [came in, staff, pins that did not come, counted as working day]] for the days that need a look or were decided.
+ */
+function worked_days($dates, $byDay, $decided = [])
+{
+    $out = [];
+    foreach ($dates as $d) {
+        $staff = [];
+        for ($i = -14; $i <= 14; $i++) $staff += isset($byDay[$x = date('Y-m-d', strtotime("$d $i days"))]) ? $byDay[$x] : [];
+        $in = isset($byDay[$d]) ? $byDay[$d] : [];
+        $most = count($in) * 2 > count($staff);
+        if ($most || isset($decided[$d])) $out[$d] = [count($in), count($staff), array_keys(array_diff_key($staff, $in)), isset($decided[$d]) ? (bool)$decided[$d] : $most];
+    }
+    return $out;
+}

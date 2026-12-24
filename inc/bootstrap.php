@@ -632,6 +632,58 @@ function early_ot_pins()
     return array_fill_keys(array_map('strval', isset($CONFIG['early_ot_pins']) ? (array)$CONFIG['early_ot_pins'] : ['9001', '9006', '9214']), true);
 }
 
+function ensure_holiday_work()
+{
+    db()->exec("CREATE TABLE IF NOT EXISTS web_holiday_work (
+        tgl DATE NOT NULL PRIMARY KEY,
+        kerja TINYINT NOT NULL,
+        decided_by VARCHAR(50) NOT NULL DEFAULT '',
+        decided_at DATETIME NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+}
+
+/** Holidays (libur) most of the staff worked, or decided by hand: [Y-m-d => ['name', 'in', 'staff', 'missing' => pins, 'work' => bool, 'by' => who decided or null]]. */
+function holiday_work($from, $to)
+{
+    static $cache = [];
+    if (isset($cache["$from $to"])) return $cache["$from $to"];
+    require_once __DIR__ . '/govcal.php';
+    $names = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ? ORDER BY libur_tgl', [$from, min($to, date('Y-m-d'))])->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (!$names) return $cache["$from $to"] = [];
+    $dates = array_keys($names);
+    $byDay = $decided = $by = $out = [];
+    foreach (q('SELECT DISTINCT DATE(l.scan_date) d, l.pin FROM att_log l JOIN pegawai p ON p.pegawai_pin = l.pin WHERE l.scan_date >= ? - INTERVAL 14 DAY AND l.scan_date < ? + INTERVAL 15 DAY',
+               [$dates[0], end($dates)]) as $r) $byDay[$r['d']][$r['pin']] = 1;
+    try { foreach (q('SELECT * FROM web_holiday_work WHERE tgl BETWEEN ? AND ?', [$from, $to]) as $r) { $decided[$r['tgl']] = (int)$r['kerja']; $by[$r['tgl']] = $r['decided_by']; } }
+    catch (Exception $e) {}   // no table yet: nothing decided
+    foreach (worked_days($dates, $byDay, $decided) as $d => $w)
+        $out[$d] = ['name' => $names[$d], 'in' => $w[0], 'staff' => $w[1], 'missing' => $w[2], 'work' => $w[3], 'by' => isset($by[$d]) ? $by[$d] : null];
+    return $cache["$from $to"] = $out;
+}
+
+/** Days off by the holiday calendar: [Y-m-d => name]. A holiday the company worked through is a normal working day. */
+function days_off($from, $to)
+{
+    return array_diff_key(q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR),
+                          array_filter(holiday_work($from, $to), function ($w) { return $w['work']; }));
+}
+
+/** What such a day counts as now, with who decided it. */
+function holiday_work_text($w)
+{
+    return ($w['work'] ? 'Hari kerja' : 'Libur') . ($w['by'] === null ? ' (otomatis, belum dicek)' : ' (dicek ' . $w['by'] . ')');
+}
+
+/** Admin buttons to decide it; $back is already escaped. */
+function holiday_work_buttons($d, $w, $back)
+{
+    $out = '';
+    foreach ($w['by'] === null ? ['1' => 'Hari kerja', '0' => 'Tetap libur'] : ['' => 'Ubah'] as $v => $label)
+        $out .= ' <form method="post" action="hr.php" class="inline no-print">' . csrf_field() . '<input type="hidden" name="action" value="holiday_work"><input type="hidden" name="back" value="' . $back
+              . '"><input type="hidden" name="tgl" value="' . h($d) . '"><input type="hidden" name="kerja" value="' . $v . '"><button class="btn small outline">' . $label . '</button></form>';
+    return $out;
+}
+
 /**
  * One row per employee per day between $from and $to: check-in, check-out, late / early minutes,
  * worked minutes, approved leave and whether the day is a working day, following the employee's schedule.
@@ -670,7 +722,7 @@ function daily_attendance($from, $to, $pegawaiId = null)
         if ((int)$r['izin_jenis_id'] === 90) $cuti[$r['pegawai_id']][$r['izin_tgl']] = true;
     }
 
-    $holidays = q('SELECT libur_tgl, libur_keterangan FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
+    $holidays = days_off($from, $to);
     $midday = hm_to_min(isset($CONFIG['midday']) ? $CONFIG['midday'] : '12:00');
 
     // warehouse staff are late only from the moment the warehouse was opened (config 'gudang_late_from_open' => false turns this off)
