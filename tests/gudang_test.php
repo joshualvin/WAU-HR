@@ -53,4 +53,7 @@ $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB2', 'ter
     ['2' => ['2026-04-02' => 1]], ['susi'], ['1' => ['2026-04-02' => '0'], '2' => ['2026-04-05' => '1']]);
 check('a decision wins over the rule', [$k['rows'][1]['here'], $k['rows'][2]['here']], [0, 2]);
 check('a day confirmed as present is a working day', $k['days'], 2);
+$k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-05-31', 'TB6', 'terima', 'H11', 'susi', '2026-05-31')], ['1' => ['2026-05-28' => 1, '2026-05-29' => 1]], ['susi'],
+    ['2' => ['2026-05-31' => '1']], ['1' => ['2026-05-28' => 1, '2026-05-31' => 1], '2' => ['2026-05-28' => 1, '2026-05-31' => 1]]);
+check('a non-working day is lembur only: no working day, no day present, nothing to confirm', [$k['days'], $k['rows'][1]['here'], $k['rows'][1]['offdays'], $k['rows'][2]['here'], $k['rows'][2]['flags']['2026-05-31']['count'], $k['rows'][2]['flags']['2026-05-31']['ok']], [1, 1, 1, 0, false, null]);
 echo "gudang_test: $ok checks passed\n";

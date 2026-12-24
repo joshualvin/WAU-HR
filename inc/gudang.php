@@ -154,21 +154,23 @@ function ensure_kpi_table()
 
 /**
  * KPI per PIN. $lines = erp_crew() lines, $scans = [pin => [Y-m-d => 1]], $managers = ERP sign-ins of the warehouse managers (Heni AF2, Susi AF4),
- * $decided = [pin => [Y-m-d => 1 present | 0 not present]].
+ * $decided = [pin => [Y-m-d => 1 present | 0 not present]], $off = [pin => [Y-m-d => 1]] non-working days (holiday or free in the schedule).
+ * Coming in on a non-working day is lembur: not a working day and not a day present, only counted in 'offdays'.
  * Every day with work but no scan is a flag on the person. Until it is decided it counts as present only when a manager's unloading record names the
  * person and the goods were received that same day (or it is a transfer, which has no receipt), on a day someone of the team scanned.
- * Working days = days anyone of the team scanned, plus days confirmed as present.
- * Returns ['days' => n, 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'flags' => [date => ['docs', 'why', 'count', 'ok' => 1|0|null]]]]].
+ * Working days = days anyone of the team scanned on a working day, plus days confirmed as present.
+ * Returns ['days' => n, 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'offdays' => n, 'flags' => [date => ['docs', 'why', 'count', 'off', 'ok' => 1|0|null]]]]].
  */
-function gudang_kpi($crew, $lines, $scans, $managers, $decided = [])
+function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [])
 {
     $managers = array_map('strtolower', $managers);
     $pinOf = $rows = $open = $work = [];
     foreach ($crew as $pin => $codes) {
         foreach ($codes as $c) $pinOf[$c] = $pin;
         $mine = isset($scans[$pin]) ? $scans[$pin] : [];
-        $open += $mine;
-        $rows[$pin] = ['terima' => 0, 'kirim' => 0, 'kg' => 0, 'here' => count($mine), 'flags' => []];
+        $onDuty = array_diff_key($mine, isset($off[$pin]) ? $off[$pin] : []);
+        $open += $onDuty;
+        $rows[$pin] = ['terima' => 0, 'kirim' => 0, 'kg' => 0, 'here' => count($onDuty), 'offdays' => count($mine) - count($onDuty), 'flags' => []];
     }
     foreach ($lines as $l) {
         if (!isset($pinOf[$l['code']])) continue;
@@ -183,19 +185,21 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [])
         foreach ($dates as $d => $ls) {
             $docs = $why = [];
             $count = false;
+            $isOff = isset($off[$pin][$d]);
             foreach ($ls as $l) {
                 $docs[] = $l['doc'];
-                if (!isset($open[$d])) $why[] = 'Tidak ada tim gudang yang scan hari itu';
+                if ($isOff) $why[] = 'Hari libur: hanya lembur, tidak dihitung';
+                elseif (!isset($open[$d])) $why[] = 'Tidak ada tim gudang yang scan hari itu';
                 elseif ($l['kind'] === 'kirim') $why[] = 'Trip tanpa scan';
                 elseif ($l['received'] !== '' && $l['received'] !== $d) $why[] = 'Tanggal beda: barang diterima ' . date('d-m-Y', strtotime($l['received']));
                 elseif (!in_array(strtolower($l['by']), $managers, true)) $why[] = 'Tidak scan, dicatat oleh ' . $l['by'];
                 else { $count = true; $why[] = 'Tidak scan, dicatat kepala gudang (' . $l['by'] . ')'; }
             }
-            $ok = isset($decided[$pin][$d]) ? (int)$decided[$pin][$d] : null;
+            $ok = !$isOff && isset($decided[$pin][$d]) ? (int)$decided[$pin][$d] : null;
             if ($ok !== null) $count = $ok === 1;
             if ($ok === 1) $days[$d] = 1;
             if ($count) $rows[$pin]['here']++;
-            $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique($docs)), 'why' => implode('; ', array_unique($why)), 'count' => $count, 'ok' => $ok];
+            $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique($docs)), 'why' => implode('; ', array_unique($why)), 'count' => $count, 'off' => $isOff, 'ok' => $ok];
         }
     }
     return ['days' => count($days), 'rows' => $rows];

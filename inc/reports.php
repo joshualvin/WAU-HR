@@ -351,7 +351,7 @@ switch ($tab) {
     case 'kpigudang':   // warehouse team: rolls and weight unloaded and delivered (WAU ERP) and attendance (scans)
         require_once __DIR__ . '/erp.php';
         global $CONFIG;
-        $headers = ['PIN', 'Nama', 'Roll bongkar', 'Roll kirim', 'Jml roll', 'Berat (kg)', 'Hadir (hari)', 'Hari kerja', 'Kehadiran', 'Perlu dicek'];
+        $headers = ['PIN', 'Nama', 'Roll bongkar', 'Roll kirim', 'Jml roll', 'Berat (kg)', 'Hadir (hari)', 'Hari kerja', 'Kehadiran', 'Masuk hari libur', 'Perlu dicek'];
         list($lines, $err) = erp_crew($from, $to);
         if ($err) { $side = [['Data tidak lengkap', ['Keterangan'], [[$err]]]]; break; }   // no half-filled KPI
         $crew = gudang_crew();
@@ -361,7 +361,12 @@ switch ($tab) {
         ensure_kpi_table();
         $decided = $by = [];
         foreach (q('SELECT pin, tgl, ok, decided_by FROM web_kpi_day WHERE tgl BETWEEN ? AND ?', [$from, $to]) as $r) { $decided[$r['pin']][$r['tgl']] = $r['ok']; $by[$r['pin']][$r['tgl']] = $r['decided_by']; }
-        $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided);
+        $holidays = q('SELECT libur_tgl, 1 FROM libur WHERE libur_tgl BETWEEN ? AND ?', [$from, $to])->fetchAll(PDO::FETCH_KEY_PAIR);
+        $off = [];
+        foreach (array_keys($crew) as $pin) {
+            for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) if (isset($holidays[$d]) || (isset($info[$pin]) && work_hours_for($info[$pin]['pegawai_id'], $d)[1])) $off[$pin][$d] = 1;
+        }
+        $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided, $off);
         $num = function ($x) { return number_format($x, 2, ',', '.'); };
         $tot = [0, 0, 0];
         $flags = [];
@@ -369,19 +374,20 @@ switch ($tab) {
             if (!$wanted($pin)) continue;
             $open = [];
             foreach ($k['flags'] as $d => $f) {
-                if ($f['ok'] === null) $open[] = date('d-m', strtotime($d));
+                if ($f['ok'] === null && !$f['off']) $open[] = date('d-m', strtotime($d));
                 $state = $f['ok'] === null ? 'Belum dikonfirmasi' : ($f['ok'] ? 'Hadir' : 'Tidak hadir') . ' (' . $by[$pin][$d] . ')';
-                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['count'] ? 'Ya' : 'Tidak', ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
+                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['count'] ? 'Ya' : 'Tidak', $f['off'] ? '' : ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
             }
             $data[] = [$pin, $emp($pin, 'pegawai_nama'), $num($k['terima']), $num($k['kirim']), $num($k['terima'] + $k['kirim']), $num($k['kg']), $k['here'], $kpi['days'],
-                       $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' : '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
+                       $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' : '', $k['offdays'] ?: '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
             $tot = [$tot[0] + $k['terima'], $tot[1] + $k['kirim'], $tot[2] + $k['kg']];
         }
-        if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', ''];
+        if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', '', ''];
         if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan di WAU ERP tetapi tidak ada scan', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
         $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
-            ['Hari kerja', 'Hari dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir.'],
+            ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung.'],
+            ['Masuk hari libur', 'Hari scan pada hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir.'],
             ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar dengan tanggal yang sama dengan tanggal terima barang.']]];
         break;
 
