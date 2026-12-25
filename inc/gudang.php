@@ -172,16 +172,17 @@ function ensure_kpi_table()
 }
 
 /**
- * KPI per PIN. $lines = erp_crew() lines, $scans = [pin => [Y-m-d => scan times]], $managers = ERP sign-ins of the warehouse managers (Heni AF2, Susi AF4),
+ * KPI per PIN for $from..$to. $lines = erp_crew() lines, some days wider than the period: rolls and kg go by the document's date (as the main system's
+ * report), but the presence check of an unloading goes by the tanggal terima, because the record itself often carries the earlier RPB date. $scans = [pin => [Y-m-d => scan times]], $managers = ERP sign-ins of the warehouse managers (Heni AF2, Susi AF4),
  * $decided = [pin => [Y-m-d => 1 present | 0 not present]], $off = [pin => [Y-m-d => name]] non-working days (holiday or free in the schedule).
  * Coming in on a non-working day is lembur: not a working day and not a day present, only counted in 'offdays' and marked to be checked.
  * Every working day with work but no scan, and every non-working day with a scan or work, is a flag on the person. Until it is decided it counts as present only when a manager's unloading record names the
- * person and the goods were received that same day (or it is a transfer, which has no receipt), on a day someone of the team scanned.
+ * person, on a day someone of the team scanned.
  * Working days = days anyone of the team scanned on a working day, plus days confirmed as present.
  * A working day on which two or more of them worked but nobody of the team has a scan = the machine's scans are missing ('lost'): left out of the count, nobody is marked.
  * Returns ['days' => n, 'lost' => [date, ...], 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'offdays' => n, 'flags' => [date => ['docs', 'why', 'count', 'off', 'ok' => 1|0|null]]]]].
  */
-function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [])
+function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], $from = '', $to = '9999-12-31')
 {
     $managers = array_map('strtolower', $managers);
     $pinOf = $rows = $open = $work = [];
@@ -196,9 +197,12 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [])
     foreach ($lines as $l) {
         if (!isset($pinOf[$l['code']])) continue;
         $pin = $pinOf[$l['code']];
-        $rows[$pin][$l['kind']] += $l['rolls'];
-        $rows[$pin]['kg'] += $l['kg'];
-        if (!isset($scans[$pin][$l['date']]) || isset($off[$pin][$l['date']])) $work[$pin][$l['date']][] = $l;
+        if ($l['date'] >= $from && $l['date'] <= $to) {
+            $rows[$pin][$l['kind']] += $l['rolls'];
+            $rows[$pin]['kg'] += $l['kg'];
+        }
+        $d = $l['received'] !== '' ? $l['received'] : $l['date'];   // a trip or transfer has no tanggal terima
+        if ($d >= $from && $d <= $to && (!isset($scans[$pin][$d]) || isset($off[$pin][$d]))) $work[$pin][$d][] = $l;
     }
     $lost = $settled = [];
     foreach ($work as $pin => $dates) foreach ($dates as $d => $ls) {
@@ -226,7 +230,6 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [])
                 $docs[] = $l['doc'];
                 if (!isset($open[$d])) $why[] = 'Tidak ada tim gudang yang scan hari itu';
                 elseif ($l['kind'] === 'kirim') $why[] = 'Trip tanpa scan';
-                elseif ($l['received'] !== '' && $l['received'] !== $d) $why[] = 'Tanggal beda: barang diterima ' . date('d-m-Y', strtotime($l['received']));
                 elseif (!in_array(strtolower($l['by']), $managers, true)) $why[] = 'Tidak scan, dicatat oleh ' . $l['by'];
                 else { $count = true; $why[] = 'Tidak scan, dicatat kepala gudang (' . $l['by'] . ')'; }
             }

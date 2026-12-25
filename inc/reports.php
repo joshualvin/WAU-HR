@@ -379,7 +379,7 @@ switch ($tab) {
         require_once __DIR__ . '/erp.php';
         global $CONFIG;
         $headers = ['PIN', 'Nama', 'Roll bongkar', 'Roll kirim', 'Jml roll', 'Berat (kg)', 'Hadir (hari)', 'Hari kerja', 'Kehadiran', 'Masuk hari libur', 'Perlu dicek'];
-        list($lines, $err) = erp_crew($from, $to);
+        list($lines, $err) = erp_crew(date('Y-m-d', strtotime("$from -14 days")), date('Y-m-d', strtotime("$to +14 days")));   // the tanggal terima can be days from the document's date
         if ($err) { $side = [['Data tidak lengkap', ['Keterangan'], [[$err]]]]; break; }   // no half-filled KPI
         $crew = gudang_crew();
         $scans = [];
@@ -392,7 +392,7 @@ switch ($tab) {
         foreach (array_keys($crew) as $pin) {
             for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) if ($name = $offName($pin, $d)) $off[$pin][$d] = $name;
         }
-        $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided, $off);
+        $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided, $off, $from, $to);
         $num = function ($x) { return number_format($x, 2, ',', '.'); };
         $tot = [0, 0, 0];
         $flags = [];
@@ -415,7 +415,7 @@ switch ($tab) {
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
             ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung, kecuali lebih dari separuh karyawan (kantor dan gudang) masuk.'],
             ['Masuk hari libur', 'Hari scan pada hari Minggu, hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir, juga setelah dikonfirmasi.'],
-            ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar dengan tanggal yang sama dengan tanggal terima barang.']]];
+            ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar. Bongkar dicek pada tanggal terima barang, bukan tanggal RPB.']]];
         if ($lost) $side[count($side) - 1][2][] = [$lost, 'Tidak ada satu pun scan tim gudang, padahal WAU ERP mencatat pekerjaan. Hari itu belum dihitung: kehadiran di atas baru dari ' . $kpi['days'] . ' hari yang ada scannya. Begitu scannya dimasukkan, hari itu ikut dihitung sendiri. Roll dan berat sudah lengkap.'];
         break;
 
