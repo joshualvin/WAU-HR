@@ -67,6 +67,9 @@ $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB1', 'ter
     ['2' => ['2026-04-02' => '08:00', '2026-04-03' => '08:00']], ['susi']);
 check('borrowed stock is not checked, a normal receipt the same day is; its rolls count', [$k['rows'][1]['terima'], $k['rows'][1]['here'], $f($k, 1)],
       [30, 1, ['2026-04-03' => [true, null, 'Tidak scan, dicatat kepala gudang (susi)']]]);
+$k = gudang_kpi(['1' => ['H08', 'K04']], [$ln('2026-04-01', 'SH1', 'kirim', 'K04'), $ln('2026-04-01', 'TB1', 'terima', 'H08', 'susi', '2026-04-02'), $ln('2026-04-03', 'TB2', 'terima', 'H08', 'Guest', '2026-04-03'), $ln('2026-04-04', 'TB3', 'terima', 'H08', 'susi', '2026-04-04') + $pj, $ln('2026-04-05', 'SH2', 'kirim', 'K04')],
+    ['1' => ['2026-04-01' => '08:00', '2026-04-02' => '08:00', '2026-04-04' => '08:00', '2026-04-05' => '08:00']], ['susi'], [], ['1' => ['2026-04-05' => 'Hari Minggu']]);
+check('days present against days delivering or unloading: 3 and 3, one without a scan and one without work', [$k['rows'][1]['here'], $k['rows'][1]['did'], $k['rows'][1]['idle'], array_keys($k['rows'][1]['flags'])], [3, 3, ['2026-04-04'], ['2026-04-03', '2026-04-05']]);
 $lostTest = function ($decided) use ($ln) {
     $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-07-27', 'SH1', 'kirim', 'H08'), $ln('2026-07-27', 'SH1', 'kirim', 'H11'), $ln('2026-07-28', 'SH2', 'kirim', 'H11')], ['1' => ['2026-07-24' => '08:00']], ['susi'], $decided);
     return [$k['lost'], $k['days'], $k['rows'][1]['kirim'], array_keys($k['rows'][1]['flags']), array_keys($k['rows'][2]['flags'])];

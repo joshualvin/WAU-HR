@@ -182,12 +182,13 @@ function ensure_kpi_table()
  * check: nothing was unloaded that day, the goods come another day. Its rolls and kg do count, as in the main system.
  * Working days = days anyone of the team scanned on a working day, plus days confirmed as present.
  * A working day on which two or more of them worked but nobody of the team has a scan = the machine's scans are missing ('lost'): left out of the count, nobody is marked.
- * Returns ['days' => n, 'lost' => [date, ...], 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'offdays' => n, 'flags' => [date => ['docs', 'why', 'count', 'off', 'ok' => 1|0|null]]]]].
+ * Days present and days with a trip or unloading ('did') should match: a difference is a flag, or a day in 'idle' (scan, but no trip or unloading recorded).
+ * Returns ['days' => n, 'lost' => [date, ...], 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'did' => n, 'idle' => [date, ...], 'offdays' => n, 'flags' => [date => ['docs', 'why', 'count', 'off', 'ok' => 1|0|null]]]]].
  */
 function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], $from = '', $to = '9999-12-31')
 {
     $managers = array_map('strtolower', $managers);
-    $pinOf = $rows = $open = $work = [];
+    $pinOf = $rows = $open = $work = $did = [];
     foreach ($crew as $pin => $codes) {
         foreach ($codes as $c) $pinOf[$c] = $pin;
         $mine = isset($scans[$pin]) ? $scans[$pin] : [];
@@ -205,7 +206,9 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], 
         }
         if (isset($l['note']) && stripos($l['note'], 'pinjam') !== false) continue;
         $d = $l['received'] !== '' ? $l['received'] : $l['date'];   // a trip or transfer has no tanggal terima
-        if ($d >= $from && $d <= $to && (!isset($scans[$pin][$d]) || isset($off[$pin][$d]))) $work[$pin][$d][] = $l;
+        if ($d < $from || $d > $to) continue;
+        $did[$pin][$d] = 1;
+        if (!isset($scans[$pin][$d]) || isset($off[$pin][$d])) $work[$pin][$d][] = $l;
     }
     $lost = $settled = [];
     foreach ($work as $pin => $dates) foreach ($dates as $d => $ls) {
@@ -215,6 +218,13 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], 
     }
     $lost = array_filter(array_diff_key($lost, $settled), function ($pins) { return count($pins) > 1; });
     ksort($lost);
+    foreach ($rows as $pin => $r) {
+        $my = isset($did[$pin]) ? $did[$pin] : [];
+        $free = isset($off[$pin]) ? $off[$pin] : [];
+        $rows[$pin]['did'] = count(array_diff_key($my, $free, $lost));
+        $rows[$pin]['idle'] = array_keys(array_diff_key(isset($scans[$pin]) ? $scans[$pin] : [], $free, $my));
+        sort($rows[$pin]['idle']);
+    }
     $days = $open;
     foreach ($work as $pin => $dates) {
         ksort($dates);
