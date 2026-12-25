@@ -84,7 +84,7 @@ function erp_trip_list($from, $to)
 
 /**
  * Rolls and kg per person per document (trips and unloading) for $from..$to, for KPI Gudang: [[['date', 'doc', 'kind' => kirim|terima, 'code',
- * 'rolls', 'kg', 'by' => who entered it, 'received' => date or ''], ...], error or null]. Needs the WAU ERP version whose api/hr.php has 'crew'.
+ * 'rolls', 'kg', 'by' => who entered it, 'received' => date or '', 'note' => the receipt's keterangan], ...], error or null]. Needs the WAU ERP version whose api/hr.php has 'crew'.
  */
 function erp_crew($from, $to)
 {
