@@ -395,10 +395,9 @@ switch ($tab) {
         $kpi = gudang_kpi($crew, $lines, $scans, !empty($CONFIG['gudang_managers']) ? (array)$CONFIG['gudang_managers'] : ['Henny', 'susi'], $decided, $off, $from, $to);
         $num = function ($x) { return number_format($x, 2, ',', '.'); };
         $tot = [0, 0, 0];
-        $flags = $idle = [];
+        $flags = [];
         foreach ($kpi['rows'] as $pin => $k) {
             if (!$wanted($pin)) continue;
-            if ($k['idle']) $idle[] = [$emp($pin, 'pegawai_nama'), count($k['idle']), implode(', ', array_map(function ($d) { return date('d-m', strtotime($d)); }, $k['idle']))];
             $open = [];
             foreach ($k['flags'] as $d => $f) {
                 if ($f['ok'] === null) $open[] = $f['off'] ? substr(fmt_date($d), 0, 9) . ' (libur)' : date('d-m', strtotime($d));
@@ -412,9 +411,8 @@ switch ($tab) {
         $lost = $kpi['lost'] ? '* ' . count($kpi['lost']) . ' hari kerja tanpa scan mesin (' . date('d-m', strtotime($kpi['lost'][0])) . ' s/d ' . date('d-m-Y', strtotime(end($kpi['lost']))) . ')' : '';   // in the total row, so it is in the CSV too
         if ($data) $data[] = ['', 'Total', $num($tot[0]), $num($tot[1]), $num($tot[0] + $tot[1]), $num($tot[2]), '', '', '', '', '', $lost];
         if ($flags) $side[] = ['Hari yang perlu dicek: ada pekerjaan tetapi tidak ada scan, atau masuk pada hari Minggu / libur', ['Nama', 'Tanggal', 'Dokumen', 'Masalah', 'Dihitung hadir', 'Konfirmasi'], $flags];
-        if ($idle) $side[] = ['Hadir, tetapi tidak ada kirim atau bongkar yang tercatat', ['Nama', 'Hari', 'Tanggal'], $idle];
         $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
-            ['Hari kirim / bongkar', 'Hari kerja dengan trip atau bongkar di WAU ERP. Seharusnya cocok dengan Hadir; selisihnya ada di daftar hari yang perlu dicek (ada pekerjaan, tidak ada scan) dan daftar hadir tanpa kirim atau bongkar.'],
+            ['Hari kirim / bongkar', 'Hari kerja dengan trip atau bongkar di WAU ERP. Tidak bisa lebih dari Hadir; lebih sedikit itu wajar, karena tidak setiap hari semua orang ikut kirim atau bongkar. Hari dengan pekerjaan tetapi tanpa scan ada di daftar yang perlu dicek.'],
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
             ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung, kecuali lebih dari separuh karyawan (kantor dan gudang) masuk.'],
             ['Masuk hari libur', 'Hari scan pada hari Minggu, hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir, juga setelah dikonfirmasi.'],
