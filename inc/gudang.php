@@ -178,7 +178,7 @@ function ensure_kpi_table()
  * Coming in on a non-working day is lembur: not a working day and not a day present, only counted in 'offdays' and marked to be checked.
  * Every working day with work but no scan, and every non-working day with a scan or work, is a flag on the person. Until it is decided it counts as present only when a manager's unloading record names the
  * person, on a day someone of the team scanned.
- * A receipt with 'pinjam' in its note (pinjam fisik / stok: stock borrowed from another warehouse or customer, booked as arrived to be able to deliver) is left out of the
+ * A receipt or transfer with 'pinjam' in its note (pinjam fisik / stok: stock borrowed from another warehouse or customer, booked as arrived to be able to deliver) is left out of the
  * check: nothing was unloaded that day, the goods come another day. Its rolls and kg do count, as in the main system.
  * Working days = days anyone of the team scanned on a working day, plus days confirmed as present.
  * A working day on which two or more of them worked but nobody of the team has a scan = the machine's scans are missing ('lost'): left out of the count, nobody is marked.
@@ -205,7 +205,7 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], 
             $rows[$pin]['kg'] += $l['kg'];
         }
         if (isset($l['note']) && stripos($l['note'], 'pinjam') !== false) continue;
-        $d = $l['received'] !== '' ? $l['received'] : $l['date'];   // a trip or transfer has no tanggal terima
+        $d = $l['received'] !== '' ? $l['received'] : $l['date'];   // a trip has no tanggal terima
         if ($d < $from || $d > $to) continue;
         $did[$pin][$d] = 1;
         if (!isset($scans[$pin][$d]) || isset($off[$pin][$d])) $work[$pin][$d][] = $l;
