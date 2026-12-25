@@ -203,8 +203,8 @@ function kpi_day_cell($c, $admin, $csrf, $back)
     $out = h($c['text']);
     if (!$admin) return $out;
     if (isset($c['hari'])) return $out . holiday_work_buttons($c['hari'][0], $c['hari'][1], $back);
-    list($pin, $tgl, $ok) = $c['kpi'];
-    foreach ($ok === null ? ['1' => 'Hadir', '0' => 'Tidak hadir'] : ['' => 'Ubah'] as $v => $label) {
+    list($pin, $tgl, $ok, $scan) = $c['kpi'];   // without a scan nobody is present, so there is no Hadir to choose
+    foreach ($ok === null ? ($scan ? ['1' => 'Hadir'] : []) + ['0' => 'Tidak hadir'] : ['' => 'Ubah'] as $v => $label) {
         $out .= ' <form method="post" class="inline no-print">' . $csrf . '<input type="hidden" name="action" value="kpi_day"><input type="hidden" name="back" value="' . $back . '"><input type="hidden" name="pin" value="' . h($pin)
               . '"><input type="hidden" name="tgl" value="' . h($tgl) . '"><input type="hidden" name="ok" value="' . $v . '"><button class="btn small outline">' . $label . '</button></form>';
     }

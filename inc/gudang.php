@@ -158,7 +158,7 @@ function gudang_quarters($today, $from)
     return $out;
 }
 
-/** Decisions on the marked days of the KPI (work in the main system, no scan): ok 1 = present, 0 = not present; no row = not confirmed yet. */
+/** Marked days of the KPI that were checked by hand: ok 0 = not present, 1 = lembur on a day off is right; no row = not checked yet. */
 function ensure_kpi_table()
 {
     db()->exec("CREATE TABLE IF NOT EXISTS web_kpi_day (
@@ -174,16 +174,16 @@ function ensure_kpi_table()
 /**
  * KPI per PIN for $from..$to. $lines = erp_crew() lines, some days wider than the period: rolls and kg go by the document's date (as the main system's
  * report), but the presence check of an unloading goes by the tanggal terima, because the record itself often carries the earlier RPB date. $scans = [pin => [Y-m-d => scan times]], $managers = ERP sign-ins of the warehouse managers (Heni AF2, Susi AF4),
- * $decided = [pin => [Y-m-d => 1 present | 0 not present]], $off = [pin => [Y-m-d => name]] non-working days (holiday or free in the schedule).
+ * $decided = [pin => [Y-m-d => 1 | 0]] (web_kpi_day), $off = [pin => [Y-m-d => name]] non-working days (holiday or free in the schedule).
  * Coming in on a non-working day is lembur: not a working day and not a day present, only counted in 'offdays' and marked to be checked.
- * Every working day with work but no scan, and every non-working day with a scan or work, is a flag on the person. Until it is decided it counts as present only when a manager's unloading record names the
- * person, on a day someone of the team scanned.
+ * Present = a scan on a working day, nothing else, so it equals the time card (a forgotten scan is entered as a manual scan). Every working day with work but no scan, and every
+ * non-working day with a scan or work, is a flag on the person until it is checked.
  * A receipt or transfer with 'pinjam' in its note (pinjam fisik / stok: stock borrowed from another warehouse or customer, booked as arrived to be able to deliver) is left out of the
  * check: nothing was unloaded that day, the goods come another day. Its rolls and kg do count, as in the main system.
- * Working days = days anyone of the team scanned on a working day, plus days confirmed as present.
+ * Working days = days anyone of the team scanned on a working day.
  * A working day on which two or more of them worked but nobody of the team has a scan = the machine's scans are missing ('lost'): left out of the count, nobody is marked.
  * Days with a trip or unloading ('did') cannot be more than the days present; fewer is normal, not everyone goes out or unloads every day.
- * Returns ['days' => n, 'lost' => [date, ...], 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'did' => n, 'offdays' => n, 'flags' => [date => ['docs', 'why', 'count', 'off', 'ok' => 1|0|null]]]]].
+ * Returns ['days' => n, 'lost' => [date, ...], 'rows' => [pin => ['terima', 'kirim', 'kg', 'here' => days present, 'did' => n, 'offdays' => n, 'flags' => [date => ['docs', 'why', 'scan' => came in, 'off', 'ok' => 1|0|null]]]]].
  */
 function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], $from = '', $to = '9999-12-31')
 {
@@ -210,29 +210,26 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], 
         $did[$pin][$d] = 1;
         if (!isset($scans[$pin][$d]) || isset($off[$pin][$d])) $work[$pin][$d][] = $l;
     }
-    $lost = $settled = [];
+    $lost = [];
     foreach ($work as $pin => $dates) foreach ($dates as $d => $ls) {
         if (isset($open[$d]) || isset($off[$pin][$d])) continue;
         $lost[$d][$pin] = 1;
-        if (isset($decided[$pin][$d])) $settled[$d] = 1;
     }
-    $lost = array_filter(array_diff_key($lost, $settled), function ($pins) { return count($pins) > 1; });
+    $lost = array_filter($lost, function ($pins) { return count($pins) > 1; });
     ksort($lost);
     foreach ($rows as $pin => $r) {
         $rows[$pin]['did'] = count(array_diff_key(isset($did[$pin]) ? $did[$pin] : [], isset($off[$pin]) ? $off[$pin] : [], $lost));
     }
-    $days = $open;
     foreach ($work as $pin => $dates) {
         ksort($dates);
         foreach ($dates as $d => $ls) {
             $docs = $why = [];
-            $count = false;
             $ok = isset($decided[$pin][$d]) ? (int)$decided[$pin][$d] : null;
             if (isset($off[$pin][$d])) {
                 $scan = isset($scans[$pin][$d]) ? $scans[$pin][$d] : '';
                 if ($scan === '' && $ok === null && date('N', strtotime($d)) == 7) continue;   // nothing is delivered or received on a Sunday: the document has a wrong date
-                if ($ok === null ? $scan !== '' : $ok === 1) $rows[$pin]['offdays']++;
-                $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique(array_column($ls, 'doc'))), 'why' => $off[$pin][$d] . ': ' . ($scan === '' ? 'tidak scan' : "scan $scan"), 'count' => false, 'off' => true, 'ok' => $ok];
+                if ($scan !== '' && $ok !== 0) $rows[$pin]['offdays']++;
+                $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique(array_column($ls, 'doc'))), 'why' => $off[$pin][$d] . ': ' . ($scan === '' ? 'tidak scan' : "scan $scan"), 'scan' => $scan !== '', 'off' => true, 'ok' => $ok];
                 continue;
             }
             if (isset($lost[$d])) continue;
@@ -241,13 +238,10 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], 
                 if (!isset($open[$d])) $why[] = 'Tidak ada tim gudang yang scan hari itu';
                 elseif ($l['kind'] === 'kirim') $why[] = 'Trip tanpa scan';
                 elseif (!in_array(strtolower($l['by']), $managers, true)) $why[] = 'Tidak scan, dicatat oleh ' . $l['by'];
-                else { $count = true; $why[] = 'Tidak scan, dicatat kepala gudang (' . $l['by'] . ')'; }
+                else $why[] = 'Tidak scan, dicatat kepala gudang (' . $l['by'] . ')';
             }
-            if ($ok !== null) $count = $ok === 1;
-            if ($ok === 1) $days[$d] = 1;
-            if ($count) $rows[$pin]['here']++;
-            $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique($docs)), 'why' => implode('; ', array_unique($why)), 'count' => $count, 'off' => false, 'ok' => $ok];
+            $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique($docs)), 'why' => implode('; ', array_unique($why)), 'scan' => false, 'off' => false, 'ok' => $ok];
         }
     }
-    return ['days' => count($days), 'lost' => array_keys($lost), 'rows' => $rows];
+    return ['days' => count($open), 'lost' => array_keys($lost), 'rows' => $rows];
 }

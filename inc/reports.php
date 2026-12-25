@@ -402,7 +402,7 @@ switch ($tab) {
             foreach ($k['flags'] as $d => $f) {
                 if ($f['ok'] === null) $open[] = $f['off'] ? substr(fmt_date($d), 0, 9) . ' (libur)' : date('d-m', strtotime($d));
                 $state = $f['ok'] === null ? 'Belum dikonfirmasi' : ($f['ok'] ? 'Hadir' : 'Tidak hadir') . ' (' . $by[$pin][$d] . ')';
-                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['off'] && $f['ok'] !== 0 ? 'Lembur' : ($f['count'] ? 'Ya' : 'Tidak'), ['kpi' => [$pin, $d, $f['ok']], 'text' => $state]];
+                $flags[] = [$emp($pin, 'pegawai_nama'), fmt_date($d), implode(', ', $f['docs']), $f['why'], $f['scan'] && $f['ok'] !== 0 ? 'Lembur' : 'Tidak', ['kpi' => [$pin, $d, $f['ok'], $f['scan']], 'text' => $state]];
             }
             $data[] = [$pin, $emp($pin, 'pegawai_nama'), $num($k['terima']), $num($k['kirim']), $num($k['terima'] + $k['kirim']), $num($k['kg']), $k['here'], $k['did'], $kpi['days'],
                        $kpi['days'] ? $num($k['here'] / $kpi['days'] * 100) . '%' . ($kpi['lost'] ? ' *' : '') : '', $k['offdays'] ?: '', $open ? count($open) . ' hari: ' . implode(', ', $open) : ''];
@@ -414,9 +414,9 @@ switch ($tab) {
         $side[] = ['Keterangan', ['Hal', 'Penjelasan'], [
             ['Hari kirim / bongkar', 'Hari kerja dengan trip atau bongkar di WAU ERP. Tidak bisa lebih dari Hadir; lebih sedikit itu wajar, karena tidak setiap hari semua orang ikut kirim atau bongkar. Hari dengan pekerjaan tetapi tanpa scan ada di daftar yang perlu dicek.'],
             ['Roll dan berat', 'Dari WAU ERP: barang dibongkar ditambah trip kirim. Driver dihitung seluruh isi trip, helper dibagi rata.'],
-            ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang, ditambah hari yang dikonfirmasi hadir. Hari libur dan cuti bersama tidak dihitung, kecuali lebih dari separuh karyawan (kantor dan gudang) masuk.'],
+            ['Hari kerja', 'Hari kerja dengan scan dari minimal satu orang tim gudang. Hari libur dan cuti bersama tidak dihitung, kecuali lebih dari separuh karyawan (kantor dan gudang) masuk.'],
             ['Masuk hari libur', 'Hari scan pada hari Minggu, hari libur atau di luar jadwal: hanya lembur, tidak menambah hari kerja atau hadir, juga setelah dikonfirmasi. Dokumen bertanggal hari Minggu tanpa scan tidak ditandai: tidak ada kirim atau terima barang pada hari Minggu, jadi tanggalnya salah.'],
-            ['Hadir', 'Hari dengan scan, ditambah hari yang dikonfirmasi hadir. Selama belum dikonfirmasi, hari tanpa scan hanya dihitung bila Heni atau Susi mencatatnya di daftar bongkar. Bongkar dicek pada tanggal terima barang, bukan tanggal RPB. Penerimaan dan mutasi dengan keterangan pinjam (pinjam fisik / stok) tidak dicek, karena barangnya tidak dibongkar pada hari itu; roll dan beratnya tetap dihitung.']]];
+            ['Hadir', 'Hanya hari dengan scan, sama dengan kartu absensi. Kerja tanpa scan hanya ditandai: bila lupa scan, masukkan lewat Tambah Scan Manual; bila memang tidak masuk, pilih Tidak hadir. Bongkar dicek pada tanggal terima barang, bukan tanggal RPB. Penerimaan dan mutasi dengan keterangan pinjam (pinjam fisik / stok) tidak dicek, karena barangnya tidak dibongkar pada hari itu; roll dan beratnya tetap dihitung.']]];
         if ($lost) $side[count($side) - 1][2][] = [$lost, 'Tidak ada satu pun scan tim gudang, padahal WAU ERP mencatat pekerjaan. Hari itu belum dihitung: kehadiran di atas baru dari ' . $kpi['days'] . ' hari yang ada scannya. Begitu scannya dimasukkan, hari itu ikut dihitung sendiri. Roll dan berat sudah lengkap.'];
         break;
 

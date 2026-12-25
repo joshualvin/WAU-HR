@@ -44,48 +44,43 @@ check('quarters to choose from', [count($qs), array_slice($qs, 0, 2), isset($qs[
 $ln = function ($d, $doc, $kind, $code, $by = '', $rec = '', $rolls = 10) { return ['date' => $d, 'doc' => $doc, 'kind' => $kind, 'code' => $code, 'rolls' => $rolls, 'kg' => 100, 'by' => $by, 'received' => $rec]; };
 $k = gudang_kpi(['1' => ['H08', 'K04'], '2' => ['H11']], [
     $ln('2026-04-01', 'SH1', 'kirim', 'K04'), $ln('2026-04-01', 'TB1', 'terima', 'H08', 'Henny', '2026-04-01', 2.5), $ln('2026-04-01', 'SH1', 'kirim', 'H99'),
-    $ln('2026-04-02', 'TB2', 'terima', 'H08', 'SUSI', '2026-04-02'), $ln('2026-04-02', 'TB3', 'terima', 'H08', 'Guest', '2026-04-02'),   // a manager says present
+    $ln('2026-04-02', 'TB2', 'terima', 'H08', 'SUSI', '2026-04-02'), $ln('2026-04-02', 'TB3', 'terima', 'H08', 'Guest', '2026-04-02'),   // recorded by a manager, no scan
     $ln('2026-04-03', 'MS1', 'terima', 'H08', 'Henny'),                    // transfer without a receipt date
     $ln('2026-04-01', 'TB4', 'terima', 'H11', 'Henny', '2026-04-02'),      // received a day later, and scanned that day: nothing to check
     $ln('2026-04-05', 'TB5', 'terima', 'H11', 'Henny', '2026-04-05')],     // nobody scanned that day
     ['1' => ['2026-04-01' => 1], '2' => ['2026-04-02' => 1, '2026-04-03' => 1]], ['Henny', 'susi']);
 check('working days = days anyone scanned', $k['days'], 3);
 check('both codes add up, others are left out', [$k['rows'][1]['kirim'], $k['rows'][1]['terima'], $k['rows'][1]['kg']], [10, 32.5, 500]);
-$f = function ($k, $pin) { return array_map(function ($x) { return [$x['count'], $x['ok'], $x['why']]; }, $k['rows'][$pin]['flags']); };
-check('a manager record counts until decided', [$k['rows'][1]['here'], $f($k, 1)], [3, ['2026-04-02' => [true, null, 'Tidak scan, dicatat kepala gudang (SUSI); Tidak scan, dicatat oleh Guest'], '2026-04-03' => [true, null, 'Tidak scan, dicatat kepala gudang (Henny)']]]);
+$f = function ($k, $pin) { return array_map(function ($x) { return [$x['scan'], $x['ok'], $x['why']]; }, $k['rows'][$pin]['flags']); };
+check('present is a scan only: a manager record is marked, not counted', [$k['rows'][1]['here'], $f($k, 1)], [1, ['2026-04-02' => [false, null, 'Tidak scan, dicatat kepala gudang (SUSI); Tidak scan, dicatat oleh Guest'], '2026-04-03' => [false, null, 'Tidak scan, dicatat kepala gudang (Henny)']]]);
 check('other work without a scan is only marked', [$k['rows'][2]['here'], $f($k, 2)], [2, ['2026-04-05' => [false, null, 'Tidak ada tim gudang yang scan hari itu']]]);
 $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB2', 'terima', 'H08', 'susi', '2026-04-02'), $ln('2026-04-05', 'TB5', 'terima', 'H11', 'Guest', '2026-04-05')],
     ['2' => ['2026-04-02' => 1]], ['susi'], ['1' => ['2026-04-02' => '0'], '2' => ['2026-04-05' => '1']]);
-check('a decision wins over the rule', [$k['rows'][1]['here'], $k['rows'][2]['here']], [0, 2]);
-check('a day confirmed as present is a working day', $k['days'], 2);
+check('a decision by hand adds no days present and no working days', [$k['rows'][1]['here'], $k['rows'][2]['here'], $k['days'], $k['rows'][1]['flags']['2026-04-02']['ok']], [0, 1, 1, 0]);
 $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-06-19', 'TB8', 'terima', 'H08', 'susi', '2026-06-22'), $ln('2026-06-22', 'TB9', 'terima', 'H08', 'susi', '2026-06-20'), $ln('2026-06-18', 'TB10', 'terima', 'H08', 'susi', '2026-06-19')],
     ['1' => ['2026-06-18' => '08:00'], '2' => ['2026-06-19' => '08:00', '2026-06-20' => '08:00']], ['susi'], [], [], '2026-03-21', '2026-06-20');
 check('rolls go by the document date, the presence check by the tanggal terima, both only inside the quarter', [$k['rows'][1]['terima'], $k['rows'][1]['here'], array_map(function ($x) { return $x['docs']; }, $k['rows'][1]['flags'])],
-      [20, 3, ['2026-06-19' => ['TB10'], '2026-06-20' => ['TB9']]]);
+      [20, 1, ['2026-06-19' => ['TB10'], '2026-06-20' => ['TB9']]]);
 $pj = ['note' => 'PINJAM FISIK UNTUK X'];
 $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-04-02', 'TB1', 'terima', 'H08', 'susi', '2026-04-02') + $pj, $ln('2026-04-03', 'TB2', 'terima', 'H08', 'susi', '2026-04-03') + $pj, $ln('2026-04-03', 'TB3', 'terima', 'H08', 'susi', '2026-04-03')],
     ['2' => ['2026-04-02' => '08:00', '2026-04-03' => '08:00']], ['susi']);
 check('borrowed stock is not checked, a normal receipt the same day is; its rolls count', [$k['rows'][1]['terima'], $k['rows'][1]['here'], $f($k, 1)],
-      [30, 1, ['2026-04-03' => [true, null, 'Tidak scan, dicatat kepala gudang (susi)']]]);
+      [30, 0, ['2026-04-03' => [false, null, 'Tidak scan, dicatat kepala gudang (susi)']]]);
 $k = gudang_kpi(['1' => ['H08', 'K04']], [$ln('2026-04-01', 'SH1', 'kirim', 'K04'), $ln('2026-04-01', 'TB1', 'terima', 'H08', 'susi', '2026-04-02'), $ln('2026-04-03', 'TB2', 'terima', 'H08', 'Guest', '2026-04-03'), $ln('2026-04-04', 'TB3', 'terima', 'H08', 'susi', '2026-04-04') + $pj, $ln('2026-04-05', 'SH2', 'kirim', 'K04')],
     ['1' => ['2026-04-01' => '08:00', '2026-04-02' => '08:00', '2026-04-04' => '08:00', '2026-04-05' => '08:00']], ['susi'], [], ['1' => ['2026-04-05' => 'Hari Minggu']]);
 check('days delivering or unloading: working days only, with or without a scan, borrowed stock left out', [$k['rows'][1]['here'], $k['rows'][1]['did'], array_keys($k['rows'][1]['flags'])], [3, 3, ['2026-04-03', '2026-04-05']]);
-$lostTest = function ($decided) use ($ln) {
-    $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-07-27', 'SH1', 'kirim', 'H08'), $ln('2026-07-27', 'SH1', 'kirim', 'H11'), $ln('2026-07-28', 'SH2', 'kirim', 'H11')], ['1' => ['2026-07-24' => '08:00']], ['susi'], $decided);
-    return [$k['lost'], $k['days'], $k['rows'][1]['kirim'], array_keys($k['rows'][1]['flags']), array_keys($k['rows'][2]['flags'])];
-};
-check('two worked, nobody scanned: the scans are missing, nobody is marked; one alone is still marked', $lostTest([]), [['2026-07-27'], 1, 10, [], ['2026-07-28']]);
-check('a day someone decided by hand is handled per person again', $lostTest(['1' => ['2026-07-27' => '1']]), [[], 2, 10, ['2026-07-27'], ['2026-07-27', '2026-07-28']]);
+$k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-07-27', 'SH1', 'kirim', 'H08'), $ln('2026-07-27', 'SH1', 'kirim', 'H11'), $ln('2026-07-28', 'SH2', 'kirim', 'H11')], ['1' => ['2026-07-24' => '08:00']], ['susi']);
+check('two worked, nobody scanned: the scans are missing, nobody is marked; one alone is still marked', [$k['lost'], $k['days'], $k['rows'][1]['kirim'], array_keys($k['rows'][1]['flags']), array_keys($k['rows'][2]['flags'])], [['2026-07-27'], 1, 10, [], ['2026-07-28']]);
 $offTest = function ($decided) use ($ln) {
     $o = ['2026-05-28' => 'Cuti bersama', '2026-05-31' => 'Hari Minggu'];
     $k = gudang_kpi(['1' => ['H08'], '2' => ['H11']], [$ln('2026-05-28', 'TB7', 'terima', 'H08', 'susi', '2026-05-28'), $ln('2026-05-31', 'TB6', 'terima', 'H11', 'susi', '2026-05-31')],
         ['1' => ['2026-05-28' => '08:00–17:00', '2026-05-29' => '08:00']], ['susi'], $decided, ['1' => $o, '2' => $o]);
     return [$k['days'], $k['rows'][1]['here'], $k['rows'][1]['offdays'], $k['rows'][2]['here'], $k['rows'][2]['offdays'], $k['rows'][1]['flags'], $k['rows'][2]['flags']];
 };
-$flag = function ($doc, $why, $ok) { return ['docs' => [$doc], 'why' => $why, 'count' => false, 'off' => true, 'ok' => $ok]; };
+$flag = function ($doc, $why, $scan) { return ['docs' => [$doc], 'why' => $why, 'scan' => $scan, 'off' => true, 'ok' => null]; };
 check('a non-working day is lembur only and marked; a Sunday document without a scan is a wrong date, not marked', $offTest([]),
-      [1, 1, 1, 0, 0, ['2026-05-28' => $flag('TB7', 'Cuti bersama: scan 08:00–17:00', null)], []]);
+      [1, 1, 1, 0, 0, ['2026-05-28' => $flag('TB7', 'Cuti bersama: scan 08:00–17:00', true)], []]);
 $k = gudang_kpi(['1' => ['H08']], [$ln('2026-05-28', 'TB7', 'terima', 'H08', 'susi', '2026-05-28')], ['1' => ['2026-05-31' => '08:00']], ['susi'], [], ['1' => ['2026-05-28' => 'Cuti bersama', '2026-05-31' => 'Hari Minggu']]);
-check('still marked: a document on a holiday without a scan, a scan on a Sunday', $k['rows'][1]['flags'], ['2026-05-28' => $flag('TB7', 'Cuti bersama: tidak scan', null), '2026-05-31' => ['docs' => []] + $flag('', 'Hari Minggu: scan 08:00', null)]);
-check('deciding a non-working day changes the lembur days only', array_slice($offTest(['1' => ['2026-05-28' => '0'], '2' => ['2026-05-31' => '1']]), 0, 5), [1, 1, 0, 0, 1]);
+check('still marked: a document on a holiday without a scan, a scan on a Sunday', $k['rows'][1]['flags'], ['2026-05-28' => $flag('TB7', 'Cuti bersama: tidak scan', false), '2026-05-31' => ['docs' => []] + $flag('', 'Hari Minggu: scan 08:00', true)]);
+check('deciding a non-working day changes the lembur days only', array_slice($offTest(['1' => ['2026-05-28' => '0'], '2' => ['2026-05-31' => '1']]), 0, 5), [1, 1, 0, 0, 0]);
 echo "gudang_test: $ok checks passed\n";
