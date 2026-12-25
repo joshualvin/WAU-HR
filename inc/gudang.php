@@ -230,6 +230,7 @@ function gudang_kpi($crew, $lines, $scans, $managers, $decided = [], $off = [], 
             $ok = isset($decided[$pin][$d]) ? (int)$decided[$pin][$d] : null;
             if (isset($off[$pin][$d])) {
                 $scan = isset($scans[$pin][$d]) ? $scans[$pin][$d] : '';
+                if ($scan === '' && $ok === null && date('N', strtotime($d)) == 7) continue;   // nothing is delivered or received on a Sunday: the document has a wrong date
                 if ($ok === null ? $scan !== '' : $ok === 1) $rows[$pin]['offdays']++;
                 $rows[$pin]['flags'][$d] = ['docs' => array_values(array_unique(array_column($ls, 'doc'))), 'why' => $off[$pin][$d] . ': ' . ($scan === '' ? 'tidak scan' : "scan $scan"), 'count' => false, 'off' => true, 'ok' => $ok];
                 continue;

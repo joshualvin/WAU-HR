@@ -83,7 +83,9 @@ $offTest = function ($decided) use ($ln) {
     return [$k['days'], $k['rows'][1]['here'], $k['rows'][1]['offdays'], $k['rows'][2]['here'], $k['rows'][2]['offdays'], $k['rows'][1]['flags'], $k['rows'][2]['flags']];
 };
 $flag = function ($doc, $why, $ok) { return ['docs' => [$doc], 'why' => $why, 'count' => false, 'off' => true, 'ok' => $ok]; };
-check('a non-working day is lembur only, and marked with the scan or without', $offTest([]),
-      [1, 1, 1, 0, 0, ['2026-05-28' => $flag('TB7', 'Cuti bersama: scan 08:00–17:00', null)], ['2026-05-31' => $flag('TB6', 'Hari Minggu: tidak scan', null)]]);
+check('a non-working day is lembur only and marked; a Sunday document without a scan is a wrong date, not marked', $offTest([]),
+      [1, 1, 1, 0, 0, ['2026-05-28' => $flag('TB7', 'Cuti bersama: scan 08:00–17:00', null)], []]);
+$k = gudang_kpi(['1' => ['H08']], [$ln('2026-05-28', 'TB7', 'terima', 'H08', 'susi', '2026-05-28')], ['1' => ['2026-05-31' => '08:00']], ['susi'], [], ['1' => ['2026-05-28' => 'Cuti bersama', '2026-05-31' => 'Hari Minggu']]);
+check('still marked: a document on a holiday without a scan, a scan on a Sunday', $k['rows'][1]['flags'], ['2026-05-28' => $flag('TB7', 'Cuti bersama: tidak scan', null), '2026-05-31' => ['docs' => []] + $flag('', 'Hari Minggu: scan 08:00', null)]);
 check('deciding a non-working day changes the lembur days only', array_slice($offTest(['1' => ['2026-05-28' => '0'], '2' => ['2026-05-31' => '1']]), 0, 5), [1, 1, 0, 0, 1]);
 echo "gudang_test: $ok checks passed\n";
