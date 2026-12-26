@@ -126,6 +126,7 @@ function gudang_crew()
 {
     global $CONFIG;
     return !empty($CONFIG['gudang_crew']) ? $CONFIG['gudang_crew'] : [
+        '9102' => ['K02'], '9103' => ['K03'],                                                                       // drivers: Armand, Hendry
         '9201' => ['H02', 'K05'], '9203' => ['H06'], '9205' => ['H08', 'K04'], '9204' => ['H09'],                   // Son, Rahmat, Ferdy, Mustari
         '9207' => ['H11', 'K41'], '9206' => ['H13'], '9211' => ['H14'], '9212' => ['H01']];                         // Rofik, Primus, Heriyanto, Wahyudi
 }
