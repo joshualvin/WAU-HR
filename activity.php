@@ -20,8 +20,8 @@ if (get('csv') === '1') {
     header('Content-Disposition: attachment; filename="log_aktivitas_' . $from . '_' . $to . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Waktu', 'User', 'Jenis', 'Aktivitas', 'Keterangan']);
-    foreach (q("SELECT * FROM web_log WHERE $where ORDER BY id DESC LIMIT 50000", $params) as $r) fputcsv($out, [$r['created_at'], $r['username'], activity_type($r['action']), $r['action'], $r['detail']]);
+    csv_row($out, ['Waktu', 'User', 'Jenis', 'Aktivitas', 'Keterangan']);
+    foreach (q("SELECT * FROM web_log WHERE $where ORDER BY id DESC LIMIT 50000", $params) as $r) csv_row($out, [$r['created_at'], $r['username'], activity_type($r['action']), $r['action'], $r['detail']]);
     audit('activity_export', "$from..$to");
     exit;
 }

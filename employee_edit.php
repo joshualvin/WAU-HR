@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (['tgl_lahir', 'tgl_mulai_kerja', 'tgl_resign'] as $d) {
         if ($v[$d] !== '' && !valid_date($v[$d])) $error = 'Periksa tanggal.';
     }
-    if (!preg_match('/^\d{1,32}$/', $v['pegawai_pin'])) $error = 'PIN must be digits only (it is the ID on the fingerprint machine).';
+    if (!preg_match('/^\d{1,32}$/', $v['pegawai_pin'])) $error = 'PIN hanya boleh angka (nomor karyawan di mesin sidik jari).';
     elseif ($v['pegawai_nama'] === '') $error = 'Isi nama.';
     elseif (!in_array($v['pegawai_status'], ['0', '1', '2'], true)) $error = 'Pilih status.';
     elseif (q('SELECT COUNT(*) FROM pegawai WHERE pegawai_pin = ? AND pegawai_id <> ?', [$v['pegawai_pin'], $id])->fetchColumn()) $error = 'PIN sudah dipakai pegawai lain: ' . $v['pegawai_pin'] . '.';

@@ -136,9 +136,12 @@ function hris_header($title, $module, $sub = '', $crumb = '', $actions = '')
   </aside>
   <main>
     <?php if ($module !== 'home'): ?><div class="band"><h1><?php if ($crumb): ?><span class="crumb"><?= $crumb ?></span><?php endif; ?><?= h($title) ?></h1><?= $actions ?></div><?php endif; ?>
+    <?php if (!empty($u['blank'])): ?><div class="flash err no-print"><b>Akun ini belum punya password.</b> Siapa pun di jaringan kantor bisa masuk dan melihat data gaji. <?= $u['role'] === 'admin' ? '<a href="users.php">Buat password</a>' : 'Minta admin membuatkan password.' ?></div><?php endif; ?>
     <?php foreach (take_flashes() as $f): ?><div class="flash <?= h($f[0]) ?>"><?= h($f[1]) ?></div><?php endforeach; ?>
     <div class="content">
 <?php
+    csrf_token();
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') session_write_close();   // nothing is saved to the session below here: other tabs need not wait for this page
 }
 
 function hris_footer()
@@ -159,6 +162,7 @@ function hris_footer()
   document.getElementById('railtoggle').addEventListener('click', function () { mini = !mini; if (!setpage) try { localStorage.setItem('railmini', mini ? '1' : '0'); } catch (e) {} apply(); });
 })();
 </script>
+<script src="assets/ui.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/ui.js') ?>"></script>
 <script src="assets/time24.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/time24.js') ?>"></script>
 <script src="assets/printfit.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/printfit.js') ?>"></script>
 </body>

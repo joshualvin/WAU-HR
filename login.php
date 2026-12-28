@@ -11,16 +11,19 @@ if (!preg_match('#^/?[A-Za-z0-9_./?=&%-]*$#', $next) || strpos($next, '//') !== 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
-    $row = q('SELECT * FROM web_user WHERE username = ? AND active = 1', [post('username')])->fetch();
-    if ($row && password_verify(isset($_POST['password']) ? (string)$_POST['password'] : '', $row['password_hash'])) {
+    $pass = isset($_POST['password']) ? (string)$_POST['password'] : '';
+    $blocked = login_blocked();
+    $row = $blocked ? null : q('SELECT * FROM web_user WHERE username = ? AND active = 1', [post('username')])->fetch();
+    if ($row && password_verify($pass, $row['password_hash'])) {
         session_regenerate_id(true);
-        $_SESSION['user'] = ['id' => (int)$row['id'], 'username' => $row['username'], 'full_name' => $row['full_name'], 'role' => $row['role']];
+        $_SESSION['user'] = ['id' => (int)$row['id'], 'username' => $row['username'], 'full_name' => $row['full_name'], 'role' => $row['role'],
+                             'pw' => password_mark($row['password_hash']), 'blank' => $pass === ''];
         q('UPDATE web_user SET last_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $row['id']]);
         audit('login', 'Masuk');
         redirect($next);
     }
-    q('INSERT INTO web_log (created_at, username, action, detail) VALUES (?, ?, ?, ?)', [date('Y-m-d H:i:s'), mb_substr(post('username'), 0, 50), 'login_failed', 'Username atau password salah']);
-    $error = 'Username atau password salah.';
+    if (!$blocked) login_failed(post('username'));
+    $error = $blocked ? LOGIN_WAIT : 'Username atau password salah.';
 }
 
 $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
@@ -41,6 +44,9 @@ $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
 .lg form { display: grid; gap: 12px; }
 .lg label { display: grid; gap: 4px; font-weight: 500; font-size: 13px; }
 .lg input { width: 100%; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 6px; padding: 9px 10px; }
+.lg .show { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); }
+.lg .show input { width: auto; }
+@media (max-width: 860px) { .lg input { font-size: 16px; } }
 .lg .btn { justify-content: center; width: 100%; padding: 9px; }
 </style>
 </head>
@@ -53,7 +59,8 @@ $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
     <?= csrf_field() ?>
     <input type="hidden" name="next" value="<?= h($next) ?>">
     <label>Username <input name="username" required autofocus value="<?= h(post('username', 'admin')) ?>" autocomplete="username"></label>
-    <label>Password <input type="password" name="password" autocomplete="current-password" placeholder="Kosongkan jika tanpa password"></label>
+    <label>Password <input type="password" name="password" id="pw" autocomplete="current-password" placeholder="Kosongkan jika tanpa password"></label>
+    <label class="show"><input type="checkbox" onclick="document.getElementById('pw').type = this.checked ? 'text' : 'password'"> Tampilkan password</label>
     <button class="btn primary">Masuk</button>
   </form>
 </div>

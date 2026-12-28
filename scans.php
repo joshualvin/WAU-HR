@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kat = post('kat_izin_id') !== '' ? (int)post('kat_izin_id') : (is_scan_type($jenis) ? scan_types()[$jenis][1] : 0);
         $addError = add_manual_scan((int)post('pegawai_id'), post('date'), post('time'), $jenis, $kat, post('note'), post('approved') === '1');
         if (!$addError) {
-            flash(scan_types()[$jenis][0] . ' added for ' . employee(post('pegawai_id'))['pegawai_nama'] . ' on ' . fmt_date(post('date')) . ' at ' . post('time') . '.');
+            flash(scan_types()[$jenis][0] . ' ' . employee(post('pegawai_id'))['pegawai_nama'] . ' ' . fmt_date(post('date')) . ' jam ' . post('time') . ' disimpan.');
             redirect(safe_back(post('back'), 'scans.php'));
         }
     } elseif (post('action') === 'delete') {

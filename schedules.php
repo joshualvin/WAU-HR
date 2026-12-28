@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 q('INSERT IGNORE INTO jdw_kerja_pegawai (pegawai_id, jdw_kerja_m_id, jdw_kerja_m_mulai) VALUES (?, ?, ?)', [$e, $id, $from]);
             }
             audit('schedule_assign', "$id from $from: " . implode(',', $emps));
-            flash(count($emps) . ' employee(s) follow this schedule from ' . fmt_date($from) . '.');
+            flash(count($emps) . ' karyawan memakai jadwal ini mulai ' . fmt_date($from) . '.');
             redirect('schedules.php?id=' . $id . '#assign');
         }
     } elseif ($action === 'unassign') {

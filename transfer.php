@@ -73,8 +73,8 @@ if ($p === 'list'):
         header('Content-Disposition: attachment; filename="mutasi_karyawan_' . $today . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['ID transaksi', 'NIP', 'PIN', 'Nama karyawan', 'Jenis', 'Perubahan', 'Dibuat', 'Berlaku', 'Status', 'Dibuat oleh', 'Catatan']);
-        foreach ($rows as $r) fputcsv($out, [transfer_code($r['id'], $r['created_at']), $r['pegawai_nip'], $r['pegawai_pin'], $r['pegawai_nama'], transfer_types()[$r['type']] ?? $r['type'],
+        csv_row($out, ['ID transaksi', 'NIP', 'PIN', 'Nama karyawan', 'Jenis', 'Perubahan', 'Dibuat', 'Berlaku', 'Status', 'Dibuat oleh', 'Catatan']);
+        foreach ($rows as $r) csv_row($out, [transfer_code($r['id'], $r['created_at']), $r['pegawai_nip'], $r['pegawai_pin'], $r['pegawai_nama'], transfer_types()[$r['type']] ?? $r['type'],
             transfer_summary($r, $names), date('d-m-Y', strtotime($r['created_at'])), date('d-m-Y', strtotime($r['effective_date'])), transfer_statuses()[$r['status']][0] ?? $r['status'], $r['created_by'], $r['note']]);
         audit('transfer_export', count($rows) . ' baris');
         exit;

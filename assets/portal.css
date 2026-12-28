@@ -71,3 +71,11 @@ input:focus, select:focus { outline: 2px solid var(--accent-2); border-color: va
   .p-grid { grid-template-columns: repeat(2, 1fr); }
   .p-dl { grid-template-columns: 1fr; } .p-dl dd { margin-bottom: 6px; }
 }
+
+/* a page on its way (assets/ui.js) */
+body.loading::before { content: ""; position: fixed; left: 0; top: 0; z-index: 100; height: 3px; width: 100%; background: var(--accent); transform-origin: left; animation: loadbar 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+@keyframes loadbar { from { transform: scaleX(.05); } to { transform: scaleX(.95); } }
+@media print { body.loading::before { display: none; } }
+
+.p-form > .p-btn { justify-content: center; }
+@media (max-width: 640px) { input, select, textarea { font-size: 16px; } }   /* below 16px an iPhone zooms in on every field */

@@ -1,3 +1,8 @@
 # The git folder holds the whole source code and its history: never serve it to browsers.
 # Windows ignores case and also knows the folder by a short name (GIT~1).
 RedirectMatch 404 "(?i)/(\.git|git~)"
+# Nor the list of files in a folder without a page of its own, or files that are not part of the site (notes, exports, scripts, settings).
+RedirectMatch 404 "(?i)/assets/$"
+<FilesMatch "(?i)^(config.*\.php|composer\.json|.*\.(md|csv|xlsx|zip|sh|cmd|bat|sql|log))$">
+    Require all denied
+</FilesMatch>

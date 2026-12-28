@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw $e;
             }
             audit('leave_add', sprintf('%s type %d %s..%s (%d days)', $emp['pegawai_nama'], $jenis, $df, $dt, $added));
-            flash($added ? "Leave added for {$emp['pegawai_nama']}: $added day(s)." : 'Tidak ada hari ditambah: semua tanggal adalah hari libur.', $added ? 'ok' : 'err');
+            flash($added ? "Izin {$emp['pegawai_nama']} disimpan: $added hari." : 'Tidak ada hari ditambah: semua tanggal adalah hari libur.', $added ? 'ok' : 'err');
             redirect('leave.php?' . http_build_query(['from' => $df, 'to' => $dt, 'pegawai_id' => $emp['pegawai_id']]));
         }
     } elseif (in_array($action, ['approve', 'unapprove', 'delete'], true)) {
@@ -123,7 +123,7 @@ page_header('Izin, Terlambat, Cuti', 'leave.php');
     <label>Tanggal <input type="date" name="from" value="<?= h($from) ?>"></label>
     <label>s/d <input type="date" name="to" value="<?= h($to) ?>"></label>
     <label>Pegawai <?= employee_select('pegawai_id', $pid, true, false) ?></label>
-    <label>Status <select name="status"><?= options(['1' => 'Diizinkan', '0' => 'Not approved'], $status, 'Semua') ?></select></label>
+    <label>Status <select name="status"><?= options(['1' => 'Diizinkan', '0' => 'Belum disetujui'], $status, 'Semua') ?></select></label>
     <label>Tampilkan <select name="kind"><?= options(['leave' => 'Izin / cuti saja', 'scan' => 'Tidak scan saja', 'all' => 'Semua'], $kind) ?></select></label>
     <button class="btn">Cari</button>
   </form>

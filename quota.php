@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          VALUES (?, ?, ?, ?, ?, 0, 0)', [$e['pegawai_id'], $pStart, $pEnd, $n, $n])->rowCount();
         }
         audit('quota_generate', "$year $n days, $added employees");
-        flash("$year quota of $n days added for $added employee(s). Employees who already had one were left as they were.");
+        flash("Jatah cuti $year ($n hari) ditambahkan untuk $added karyawan. Karyawan yang sudah punya jatah tidak diubah.");
     } elseif (post('action') === 'save') {
         foreach (isset($_POST['q']) ? (array)$_POST['q'] : [] as $pid => $val) {
             if ($val === '' || !ctype_digit((string)$val)) continue;

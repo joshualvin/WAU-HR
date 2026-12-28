@@ -21,7 +21,8 @@ if ($page === 'logout') {
 }
 if (!current_emp()) {
     ensure_web_tables();
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('erp_login') !== '') {   // WAU ERP account
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && login_blocked()) $error = LOGIN_WAIT;
+    elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && post('erp_login') !== '') {   // WAU ERP account
         check_csrf();
         require_once __DIR__ . '/inc/erp.php';
         $login = trim(mb_substr(post('erp_login'), 0, 40));
@@ -35,7 +36,10 @@ if (!current_emp()) {
                 redirect('portal.php');
             }
             $error = 'Akun WAU ERP ini belum dihubungkan dengan data karyawan. Minta HR menghubungkannya.';
-        } else $error = $msg;
+        } else {
+            $error = $msg;
+            if (strpos($msg, 'password WAU ERP salah') !== false) login_failed('portal:' . $login);
+        }
     } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
         check_csrf();
         $row = q('SELECT w.password_hash, p.pegawai_id, p.pegawai_nama, p.pegawai_pin FROM pegawai p JOIN web_emp w ON w.pegawai_id = p.pegawai_id
@@ -46,6 +50,7 @@ if (!current_emp()) {
             q('UPDATE web_emp SET last_login = ? WHERE pegawai_id = ?', [date('Y-m-d H:i:s'), $row['pegawai_id']]);
             redirect('portal.php');
         }
+        login_failed('portal:' . post('pin'));
         $error = 'PIN atau kode login salah. Minta kode login ke HR.';
     }
     portal_header('Masuk', null);
@@ -768,5 +773,5 @@ function portal_header($title, $tabs, $active = '', $emp = null)
 
 function portal_footer()
 {
-    echo "</main>\n</body>\n</html>\n";
+    echo "</main>\n" . '<script src="assets/ui.js?v=' . (int)@filemtime(__DIR__ . '/assets/ui.js') . '"></script>' . "\n</body>\n</html>\n";
 }

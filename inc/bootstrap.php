@@ -9,6 +9,23 @@ if (!is_file(__DIR__ . '/../config.php')) {
 $CONFIG = require __DIR__ . '/../config.php';
 date_default_timezone_set(isset($CONFIG['timezone']) ? $CONFIG['timezone'] : 'Asia/Jakarta');
 
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');            // details of an error go to the server's log, never to the visitor
+    ini_set('log_errors', '1');
+    ini_set('zlib.output_compression', '1');   // pages are mostly tables: 5 to 10 times less to send (PHP leaves out files that set a Content-Length)
+    header_remove('X-Powered-By');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: same-origin');
+    set_exception_handler(function ($e) {
+        error_log('WAU-HR: ' . $e);
+        if (!headers_sent()) http_response_code(500);
+        echo '<div style="font:15px/1.5 system-ui,sans-serif;max-width:460px;margin:60px auto;padding:0 16px"><b>Halaman ini tidak bisa ditampilkan.</b><br>Ada kesalahan di server. Coba lagi; bila tetap muncul, beri tahu admin jam kejadiannya ('
+           . date('d-m-Y H:i:s') . ').<br><br><a href="index.php">Kembali ke Beranda</a></div>';
+    });
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
+}
 session_name('finpro_web');
 session_start();
 
@@ -74,6 +91,12 @@ function ensure_web_tables()
 }
 
 // ---------- output helpers ----------
+
+/** One CSV line for Excel: text typed by others that would run as a formula gets a ' in front; numbers and phone numbers stay as they are. */
+function csv_row($out, $row)
+{
+    fputcsv($out, array_map(function ($c) { return is_string($c) && preg_match('/^[=@\t\r]|^[+-](?![\d\s.,:%()-]*$)/', $c) ? "'" . $c : $c; }, $row));
+}
 
 function h($s)
 {
@@ -141,10 +164,41 @@ function fmt_minutes($m)
 
 // ---------- auth & CSRF ----------
 
+/** Mark of a password hash kept in the session, so a changed password signs out every other place it was used. */
+function password_mark($hash)
+{
+    return substr(hash('sha256', $hash), 0, 16);
+}
+
+/** The signed-in user, checked against the account once per request: switched off or a new password = signed out, a changed role counts at once. */
 function current_user()
 {
+    static $checked = false;
+    if (empty($_SESSION['user'])) return null;
+    if (!$checked) {
+        $checked = true;
+        $u = $_SESSION['user'];
+        $row = q('SELECT role, active, password_hash FROM web_user WHERE id = ?', [$u['id']])->fetch();
+        if (!$row || !$row['active'] || isset($u['pw']) && $u['pw'] !== password_mark($row['password_hash'])) unset($_SESSION['user']);
+        else $_SESSION['user'] = ['role' => $row['role'], 'pw' => password_mark($row['password_hash'])] + $u;
+    }
     return isset($_SESSION['user']) ? $_SESSION['user'] : null;
 }
+
+/** True after 10 wrong passwords from this address within 15 minutes (kept in web_log). */
+function login_blocked()
+{
+    return q("SELECT COUNT(*) FROM web_log WHERE created_at > ? AND action = 'login_failed' AND detail LIKE ?",
+        [date('Y-m-d H:i:s', time() - 900), '%(' . $_SERVER['REMOTE_ADDR'] . ')'])->fetchColumn() >= 10;
+}
+
+function login_failed($who)
+{
+    q('INSERT INTO web_log (created_at, username, action, detail) VALUES (?, ?, ?, ?)',
+        [date('Y-m-d H:i:s'), mb_substr($who, 0, 50), 'login_failed', 'Username atau password salah (' . $_SERVER['REMOTE_ADDR'] . ')']);
+}
+
+const LOGIN_WAIT = 'Terlalu banyak password salah. Tunggu 15 menit lalu coba lagi.';
 
 function require_login($role = null)
 {
@@ -702,7 +756,7 @@ function daily_attendance($from, $to, $pegawaiId = null)
     $in = implode(',', array_fill(0, count($pins), '?'));
     $st = q("SELECT pin, scan_date, sn FROM att_log WHERE scan_date >= ? AND scan_date < ? + INTERVAL 2 DAY AND pin IN ($in) ORDER BY scan_date",
         array_merge([$from, $to], $pins));
-    foreach ($st as $r) $scans[$r['pin']][] = [strtotime($r['scan_date']), is_scan_type($r['sn'])];
+    foreach ($st as $r) $scans[$r['pin']][substr($r['scan_date'], 0, 10)][] = [strtotime($r['scan_date']), is_scan_type($r['sn'])];
 
     $leave = $cuti = [];
     $types = leave_types();
@@ -733,6 +787,7 @@ function daily_attendance($from, $to, $pegawaiId = null)
     $rows = [];
     for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
         $day0 = strtotime($d);
+        $near = [$d, date('Y-m-d', strtotime($d . ' +1 day')), date('Y-m-d', strtotime($d . ' +2 days'))];   // only these days' scans can fall inside the check-out window
         foreach ($emps as $e) {
             if (!empty($e['tgl_mulai_kerja']) && $d < $e['tgl_mulai_kerja']) continue;
             list($jk, $schedOff) = work_hours_for($e['pegawai_id'], $d);
@@ -743,9 +798,9 @@ function daily_attendance($from, $to, $pegawaiId = null)
             $mins = [];
             $manual = 0;
             $hi = $jk ? max(1439, $jk['out_close']) : 1439;
-            foreach (isset($scans[$e['pegawai_pin']]) ? $scans[$e['pegawai_pin']] : [] as $s) {
+            foreach ($near as $sd) foreach (isset($scans[$e['pegawai_pin']][$sd]) ? $scans[$e['pegawai_pin']][$sd] : [] as $s) {
                 $m = (int)floor(($s[0] - $day0) / 60);
-                if ($m < 0 || $m > $hi) continue;
+                if ($m > $hi) break 2;   // in order of time
                 $mins[] = $m;
                 if ($s[1]) $manual++;
             }

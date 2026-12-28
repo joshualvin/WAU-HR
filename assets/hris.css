@@ -98,7 +98,7 @@ main { flex: 1; min-width: 0; outline: none; }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .toolbar .grow { flex: 1 1 20px; }
-input[type="date"], input[type="month"], input[type="time"], input[type="text"], input[type="number"], input[type="search"], select, textarea {
+input[type="date"], input[type="month"], input[type="time"], input[type="text"], input[type="number"], input[type="search"], input[type="password"], input[type="email"], input[type="tel"], input[type="url"], input:not([type]), select, textarea {
   border: 1px solid var(--line-strong); background: var(--bg); border-radius: 6px; padding: 7px 10px; min-width: 0; font-size: 13px; }
 textarea { resize: vertical; width: 100%; min-height: 84px; }
 .search { position: relative; }
@@ -510,3 +510,20 @@ table.rep tr.sec td { max-width: none; white-space: nowrap; padding-block: 6px; 
   .statusbar, .titlebar, .toolbar, .side { display: none !important; }
   table.rep[data-tab="rekap"] tr > :nth-child(3), table.rep[data-tab="rekap"] tr > :nth-child(4) { display: none; }   /* Jabatan, Departemen: not on paper */
 }
+
+/* a page on its way (assets/ui.js) */
+body.loading::before { content: ""; position: fixed; left: 0; top: 0; z-index: 100; height: 3px; width: 100%; background: var(--primary); transform-origin: left; animation: loadbar 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+@keyframes loadbar { from { transform: scaleX(.05); } to { transform: scaleX(.95); } }
+@media print { body.loading::before { display: none; } }
+
+/* settings pages: labels above their fields, wide tables scroll inside their card instead of pushing the page off the screen */
+.setmain > *, .setmain .row > * { min-width: 0; }
+.setmain .card { overflow-x: auto; }
+.setmain form.stack label:not(.check) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.setmain form.stack .btn { align-self: flex-start; }
+@media (max-width: 860px) {
+  .content .section { overflow-x: auto; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs a { flex: none; white-space: nowrap; }
+}
+@media (min-width: 861px) { .setmain .table-wrap td:last-child:has(.btn) { position: sticky; right: 0; background: var(--bg); } }   /* row buttons stay in reach */

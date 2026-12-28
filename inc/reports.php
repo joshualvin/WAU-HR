@@ -461,7 +461,7 @@ switch ($tab) {
             if (!$wanted($r['pegawai_pin'])) continue;
             $data[] = [fmt_date($r['izin_tgl']), $r['pegawai_pin'], $emp($r['pegawai_pin'], 'pegawai_nama'), $emp($r['pegawai_pin'], 'dep'),
                        $r['cuti_n_nama'] ?: ($jenis === 80 ? 'Cuti normatif' : 'Cuti pribadi'), $r['kat_izin_nama'], $r['izin_catatan'],
-                       $r['izin_status'] ? 'Approved' : 'Not approved', $r['izin_tgl_pengajuan']];
+                       $r['izin_status'] ? 'Disetujui' : 'Belum disetujui', $r['izin_tgl_pengajuan']];
         }
         break;
 
@@ -555,13 +555,13 @@ if (get('csv') === '1') {
     header('Content-Disposition: attachment; filename="laporan_' . $tab . '_' . $from . '_' . $to . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // so Excel opens it as UTF-8
-    fputcsv($out, $csvHeaders ?: $headers);
+    csv_row($out, $csvHeaders ?: $headers);
     foreach ($data as $i => $row) {
         if (isset($sections[$i])) {
             if ($i) fwrite($out, "\n");
-            fputcsv($out, [$sections[$i]]);
+            csv_row($out, [$sections[$i]]);
         }
-        fputcsv($out, array_map($plain, $row));
+        csv_row($out, array_map($plain, $row));
     }
     exit;
 }

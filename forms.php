@@ -76,7 +76,7 @@ if ($p === 'results'):
         foreach ($res['responses'] as $r) {
             $row = [$r['submitted_at'], $form['anonymous'] ? '' : $r['pegawai_nama']];
             foreach ($qs as $q) $row[] = isset($res['answers'][$r['id']][$q['id']]) ? form_answer_text($q['kind'], $res['answers'][$r['id']][$q['id']]) : '';
-            fputcsv($out, $row);
+            csv_row($out, $row);
         }
         audit('form_export', '#' . $fid);
         exit;

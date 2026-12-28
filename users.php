@@ -13,20 +13,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pass = isset($_POST['password']) ? (string)$_POST['password'] : '';
     if ($action === 'add') {
         $user = post('username');
-        if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $user)) $error = 'Username: 3-50 huruf, angka, titik, - atau _.';
+        if ($pass !== '' && strlen($pass) < 8) $error = 'Password minimal 8 karakter.';
+        elseif (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $user)) $error = 'Username: 3-50 huruf, angka, titik, - atau _.';
         elseif (q('SELECT COUNT(*) FROM web_user WHERE username = ?', [$user])->fetchColumn()) $error = 'Username sudah dipakai.';
         else {
             q('INSERT INTO web_user (username, full_name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)',
                 [$user, post('full_name'), password_hash($pass, PASSWORD_DEFAULT), post('role') === 'admin' ? 'admin' : 'operator', date('Y-m-d H:i:s')]);
             audit('user_add', $user);
-            flash("User $user added.");
+            flash("User $user ditambahkan.");
             redirect('users.php');
         }
     } elseif ($action === 'password') {
-        q('UPDATE web_user SET password_hash = ? WHERE id = ?', [password_hash($pass, PASSWORD_DEFAULT), (int)post('id')]);
-        audit('user_password', 'user id ' . (int)post('id'));
-        flash($pass === '' ? 'Password dihapus.' : 'Password diubah.');
-        redirect('users.php');
+        if ($pass !== '' && strlen($pass) < 8) $error = 'Password minimal 8 karakter.';
+        else {
+            $hash = password_hash($pass, PASSWORD_DEFAULT);
+            q('UPDATE web_user SET password_hash = ? WHERE id = ?', [$hash, (int)post('id')]);
+            if ((int)post('id') === $me['id']) { $_SESSION['user']['pw'] = password_mark($hash); $_SESSION['user']['blank'] = $pass === ''; }   // stay signed in here
+            audit('user_password', 'user id ' . (int)post('id'));
+            flash($pass === '' ? 'Password dihapus.' : 'Password diubah. Di komputer lain akun ini harus masuk lagi.');
+            redirect('users.php');
+        }
     } elseif ($action === 'toggle') {
         if ((int)post('id') === $me['id']) $error = 'Tidak bisa menonaktifkan akun sendiri.';
         else {
@@ -44,21 +50,21 @@ settings_header('User', 'users.php');
 ?>
 <?php if ($error): ?><div class="flash err"><?= h($error) ?></div><?php endif; ?>
 <div class="row">
-  <div class="card">
+  <div class="card" style="flex-basis:100%">
     <h2>User</h2>
-    <p class="muted">Admin dapat mengubah pegawai, pengaturan dan user. Operator dapat input scan dan izin.</p>
+    <p class="muted">Admin dapat mengubah pegawai, pengaturan dan user. Operator dapat input scan dan izin. Setiap user sebaiknya punya password sendiri (minimal 8 karakter).</p>
     <div class="table-wrap"><table>
       <tr><th>Username</th><th>Nama</th><th>Hak akses</th><th>Login terakhir</th><th></th></tr>
       <?php foreach ($users as $u): ?>
         <tr>
-          <td><?= h($u['username']) ?> <?= $u['active'] ? '' : '<span class="tag">nonaktif</span>' ?></td>
+          <td><?= h($u['username']) ?> <?= $u['active'] ? '' : '<span class="tag">nonaktif</span>' ?><?= password_verify('', $u['password_hash']) ? ' <span class="pill bad">tanpa password</span>' : '' ?></td>
           <td><?= h($u['full_name']) ?></td>
           <td><?= h($u['role']) ?></td>
           <td><?= h($u['last_login']) ?></td>
           <td style="white-space:nowrap">
-            <form method="post" class="btn-form">
+            <form method="post" class="btn-form" onsubmit="return this.password.value !== '' || confirm('Kosongkan password? Siapa pun di jaringan kantor bisa masuk dengan akun ini.')">
               <?= csrf_field() ?><input type="hidden" name="action" value="password"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
-              <input type="password" name="password" placeholder="Password baru (kosong = tanpa)" style="width:190px" autocomplete="new-password">
+              <input type="password" name="password" placeholder="Password baru (min. 8 karakter)" style="width:230px" autocomplete="new-password">
               <button class="btn small">Simpan</button>
             </form>
             <?php if ((int)$u['id'] !== $me['id']): ?>
