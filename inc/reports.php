@@ -100,6 +100,7 @@ $csvHeaders = null;  // flat column names for CSV when $groups is used
 $groupStart = [];    // column indexes that start a group (drawn with a heavier left line)
 $data = [];
 $side = null;
+$warn = null;         // Kartu Shift: which employees have a day with only one of In / Out
 switch ($tab) {
     case 'scanlog':
         $headers = ['Tanggal scan', 'Tanggal', 'Jam', 'PIN', 'NIP', 'Nama', 'Jabatan', 'Departemen', 'Kantor', 'Verifikasi', 'I/O', 'Workcode', 'SN', 'Mesin'];
@@ -214,7 +215,7 @@ switch ($tab) {
             array_push($headers, 'In', 'Out');
             array_push($csvHeaders, "$label In", "$label Out");
         }
-        $grid = [];
+        $grid = $halfDays = $halfBy = [];
         foreach ($daily() as $r) $grid[$r['pin']][$r['date']] = $r;
         // inactive employees are listed too (with empty days), as in the program; resigned ones are not
         if ($pid === '') {
@@ -233,6 +234,13 @@ switch ($tab) {
                 $half = $r && ($r['first'] xor $r['last']);
                 $in = $r && $r['first'] ? $r['first'] : ($half ? ['miss' => true] : '');
                 $out = $r && $r['last'] ? $r['last'] : ($half ? ['miss' => true] : '');
+                if ($half && !($d === date('Y-m-d') && $r['first'])) {   // today's check-out may still come
+                    $halfBy[$r['name']] = ($halfBy[$r['name']] ?? 0) + 1;
+                    $halfDays[] = [$pin, $r['name'], fmt_date($d), $r['first'] ?: '', $r['last'] ?: '',
+                        ['text' => $r['first'] ? 'Pulang' : 'Masuk', 'add' => 'scans.php?' . http_build_query(['add' => 1, 'pegawai_id' => $r['pegawai_id'], 'date' => $d,
+                            'jenis' => $r['first'] ? 101 : 100, 'back' => $_SERVER['REQUEST_URI'] ?? '']) . '#add'],
+                        implode('; ', $r['leave']) ?: ($r['off'] ? $offName($pin, $d) ?: $r['off'] : '')];
+                }
                 if ($r && $r['leave']) {   // both cells of the day are highlighted; without scans the first one says which leave
                     $why = implode('; ', $r['leave']);
                     if ($in === '' && $out === '') $in = leave_short($why);
@@ -253,6 +261,12 @@ switch ($tab) {
                 array_push($cells, $in, $out);
             }
             $data[] = array_merge([$pin, $emp($pin, 'pegawai_nip'), $emp($pin, 'pegawai_nama'), $emp($pin, 'jab'), $emp($pin, 'dep'), $emp($pin, 'kan'), $count], $cells);
+        }
+        if ($halfDays) {
+            arsort($halfBy);
+            $warn = count($halfDays) . ' hari hanya punya satu scan (masuk atau pulang tidak ada): '
+                  . implode(', ', array_map(function ($n, $x) { return "$n $x"; }, array_keys($halfBy), $halfBy)) . '.';
+            $side = array_merge([['Scan masuk / pulang yang tidak ada', ['PIN', 'Nama', 'Tanggal', 'Masuk', 'Pulang', 'Yang tidak ada', 'Keterangan'], $halfDays, 'scan-kurang']], $side ?: []);
         }
         break;
 

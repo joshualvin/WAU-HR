@@ -42,6 +42,7 @@ page_header('Laporan Absensi', 'report.php');
   <?php foreach ($tabs as $k => $label): ?><a class="<?= $k === $tab ? 'on' : '' ?>" href="<?= h($qs(['tab' => $k, 'page' => 1])) ?>"><?= h($label) ?></a><?php endforeach; ?>
 </div>
 
+<?php if ($warn): ?><div class="flash warn"><b>Scan tidak lengkap.</b> <?= h($warn) ?> <a class="no-print" href="#scan-kurang">Lihat daftarnya</a></div><?php endif; ?>
 <div class="row">
   <div class="card" style="flex:3 1 600px">
     <h2><?= h(($tabs + $hrTabs)[$tab]) ?> <span class="muted" style="font-weight:400">· <?= h(fmt_date($from)) ?> – <?= h(fmt_date($to)) ?> · <?= number_format(count($data)) ?> baris</span></h2>
@@ -73,10 +74,10 @@ page_header('Laporan Absensi', 'report.php');
   <?php if ($side): ?>
   <div style="flex:1 1 100%">
     <?php foreach ($side as $s): ?>
-      <div class="card">
+      <div class="card"<?= isset($s[3]) ? ' id="' . h($s[3]) . '"' : '' ?>>
         <h2><?= h($s[0]) ?></h2>
         <table><tr><?php foreach ($s[1] as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr>
-          <?php foreach ($s[2] as $row): ?><tr><?php foreach ($row as $c): ?><td><?= h(is_array($c) ? $c['text'] : $c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+          <?php foreach ($s[2] as $row): ?><tr><?php foreach ($row as $c): ?><td><?= h(is_array($c) ? $c['text'] : $c) ?><?php if (isset($c['add'])): ?> <a class="btn small no-print" href="<?= h($c['add']) ?>">Tambah scan</a><?php endif; ?></td><?php endforeach; ?></tr><?php endforeach; ?>
         </table>
       </div>
     <?php endforeach; ?>

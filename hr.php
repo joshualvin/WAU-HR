@@ -201,6 +201,7 @@ function decide_buttons($r, $csrf, $back)
 function kpi_day_cell($c, $admin, $csrf, $back)
 {
     $out = h($c['text']);
+    if (isset($c['add'])) return $out . ' <a class="btn small no-print" href="' . h($c['add']) . '">Tambah scan</a>';
     if (!$admin) return $out;
     if (isset($c['hari'])) return $out . holiday_work_buttons($c['hari'][0], $c['hari'][1], $back);
     list($pin, $tgl, $ok, $scan) = $c['kpi'];   // without a scan nobody is present, so there is no Hadir to choose
@@ -861,6 +862,7 @@ elseif ($m === 'report'):
     <button class="btn">Tampilkan</button>
     <span class="grow"></span><span class="muted"><?= $noDates ? '' : h(fmt_date($from)) . ' – ' . h(fmt_date($to)) . ' · ' ?><?= number_format(count($data)) ?> baris</span>
   </form>
+  <?php if ($warn): ?><div class="flash warn" style="margin:0 0 12px"><b>Scan tidak lengkap.</b> <?= h($warn) ?> <a class="no-print" href="#scan-kurang">Lihat daftarnya</a></div><?php endif; ?>
   <div class="tablecard"><div class="tablescroll"><table class="rep" data-tab="<?= h($tab) ?>">
     <thead>
       <?php if ($groups): ?><tr><?php foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" style="text-align:center;border-left:1px solid var(--line)"><?= h($g[0]) ?></th><?php endforeach; ?></tr><?php endif; ?>
@@ -881,7 +883,7 @@ elseif ($m === 'report'):
       <?php if ($page * $perPage < count($data)): ?><a class="btn small" href="hr.php?<?= h(http_build_query($q + ['page' => $page + 1])) ?>">›</a><?php endif; ?></div><?php endif; ?>
   </div>
   <?php if (!empty($side)): foreach ($side as $sd): ?>   <!-- notes and summaries under the table -->
-  <div class="tablecard" style="margin-top:12px"><div class="tablescroll"><table>
+  <div class="tablecard" style="margin-top:12px"<?= isset($sd[3]) ? ' id="' . h($sd[3]) . '"' : '' ?>><div class="tablescroll"><table>
     <thead><tr><th colspan="<?= count($sd[1]) ?>"><?= h($sd[0]) ?></th></tr><tr><?php foreach ($sd[1] as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr></thead><tbody>
     <?php foreach ($sd[2] as $row): ?><tr><?php foreach ($row as $c): ?><td style="white-space:normal"><?= is_array($c) ? kpi_day_cell($c, $me['role'] === 'admin', $csrf, $back) : h($c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
   </tbody></table></div></div>

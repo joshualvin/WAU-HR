@@ -285,7 +285,8 @@ form.stack { display: grid; gap: 12px; height: auto; overflow: visible; backgrou
 .b-ok { background: var(--ok-soft); color: var(--ok); } .b-incomplete, .b-pending { background: var(--warn-soft); color: var(--warn); }
 .b-absent { background: var(--bad-soft); color: var(--bad); } .b-leave, .b-off { background: var(--off-soft); color: var(--off); }
 .flash { margin: 12px 24px 0; padding: 10px 14px; border-radius: 6px; font-size: 13px; }
-.flash.ok { background: var(--ok-soft); color: var(--ok); } .flash.err { background: var(--bad-soft); color: var(--bad); }
+.flash.ok { background: var(--ok-soft); color: var(--ok); } .flash.err { background: var(--bad-soft); color: var(--bad); } .flash.warn { background: var(--warn-soft); }
+[id="scan-kurang"] { scroll-margin-top: 72px; }   /* below the fixed top bar */
 .tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
 .tabs a { padding: 8px 2px; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 500; }
 .tabs a.on { color: var(--primary); border-bottom-color: var(--primary); } .tabs a:hover { text-decoration: none; color: var(--ink); }
