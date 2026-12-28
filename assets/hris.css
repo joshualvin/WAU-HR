@@ -549,6 +549,11 @@ table.rep td.miss, table.rep td.absen { -webkit-print-color-adjust: exact; print
 .celltoast { position: fixed; left: 50%; bottom: 24px; z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 13px; opacity: 0; transform: translateX(-50%); transition: opacity .15s; pointer-events: none; }
 .celltoast.show { opacity: 1; } .celltoast.bad { background: var(--bad); }
 
+/* reimbursement: result of the receipt check, a line under the claim */
+tr.cek td { white-space: normal; padding-top: 0; } tr:has(+ tr.cek) td { border-bottom: 0; }
+.cek td > div { position: sticky; left: 12px; display: flex; gap: 12px; align-items: flex-start; max-width: 900px; font-size: 13px; } .cek details { flex: 1; } .cek summary { cursor: pointer; }
+.cek ul { margin: 6px 0; padding-left: 18px; } .cek dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0; } .cek dt { color: var(--muted); } .cek dd { margin: 0; overflow-wrap: anywhere; }
+
 /* sign-in pages (login.php, portal.php) */
 .lg { min-height: 100%; display: grid; place-items: center; padding: 16px; }
 .lg .card { width: 100%; max-width: 380px; padding: 28px; }

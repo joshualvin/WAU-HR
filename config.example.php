@@ -37,5 +37,5 @@ return [
     // KPI Gudang: PIN => codes in the main system (default list in inc/gudang.php), and the ERP sign-ins of the warehouse managers
     // 'gudang_crew' => ['9201' => ['H02', 'K05']],
     'gudang_managers' => ['Henny', 'susi'],
-    'anthropic_api_key' => '',   // HR assistant (assistant.php): API key from console.anthropic.com; also run "composer install"
+    'anthropic_api_key' => '',   // reads the photos of reimbursement receipts (inc/receipt.php): API key from console.anthropic.com. The HR assistant (assistant.php) uses it too, and also needs "composer install"
 ];

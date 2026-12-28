@@ -90,7 +90,7 @@ Rates and TER brackets are in `inc/payroll.php`; `php tests/payroll_test.php` ch
 
 ## Lembur and reimbursement
 - **Lembur** needs no request: it is counted from the scans, and employees see it per day in **Portal Pegawai → Kehadiran Saya** and on their payslip.
-- **Portal Pegawai → Reimbursement**: employees claim expenses with a photo or PDF receipt (max 5 MB, checked by content). **HR → Penggajian → Reimbursement** approves or rejects. Approved claims are paid with the next saved payroll as a non-taxable earning and marked with that period.
+- **Portal Pegawai → Reimbursement**: employees claim expenses with a photo or PDF receipt (max 5 MB, checked by content). They fill in where it was bought (for Bensin: which SPBU). With `anthropic_api_key` in `config.php`, Claude reads the receipt right away (vendor, address, number, date, items, total, liters, signs of editing) and what does not match the claim is shown to the employee and to HR; the same photo or receipt number in another claim is flagged. It only informs: HR decides. `php tests/receipt_test.php` checks the comparison. **HR → Penggajian → Reimbursement** approves or rejects. Approved claims are paid with the next saved payroll as a non-taxable earning and marked with that period.
 - **Pengaturan gaji → Lembur harus diajukan**: 0 (default) pays overtime from scans as before; 1 pays only up to the approved request per day.
 - Receipts are stored in `uploads/receipts/` (kept out of git, blocked for direct web access by `uploads/.htaccess`) and opened through `receipt.php`, only by an admin or the employee who uploaded them.
 

@@ -1,6 +1,6 @@
 <?php
-// Overtime requests (pengajuan lembur) and reimbursement claims, submitted in the Portal Pegawai and decided by HR.
-// Approved overtime can limit what payroll pays (setting ot_requires_approval); approved reimbursements are added
+// Reimbursement claims, submitted in the Portal Pegawai and decided by HR. Overtime needs no request (since 28 Dec 2026); its table stays for
+// what was there. Approved overtime can limit what payroll pays (setting ot_requires_approval); approved reimbursements are added
 // to the next saved payroll as a non-taxable earning and then marked paid with that period.
 
 const CLAIM_PENDING = 'pending';
@@ -37,11 +37,19 @@ function ensure_claim_tables()
         paid_period_to DATE NULL,
         KEY emp (pegawai_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+    // where it was bought (SPBU, shop) and the check of the receipt (inc/receipt.php), added later
+    if (!q("SHOW COLUMNS FROM web_reimburse LIKE 'vendor'")->fetch()) db()->exec("ALTER TABLE web_reimburse ADD vendor VARCHAR(120) NOT NULL DEFAULT '', ADD file_hash CHAR(40) NOT NULL DEFAULT '', ADD receipt_no VARCHAR(60) NOT NULL DEFAULT '', ADD cek TEXT NULL");
 }
 
 function reimburse_categories()
 {
     return ['Transport', 'Bensin', 'Makan', 'Kesehatan', 'Perjalanan dinas', 'ATK / perlengkapan', 'Komunikasi', 'Lainnya'];
+}
+
+/** Label and example for the "where" field: fuel asks for the gas station. */
+function vendor_hint($category)
+{
+    return $category === 'Bensin' ? ['SPBU', 'mis. Pertamina 44.501.23 Kaligawe'] : ['Tempat / toko', 'mis. Toko Merdeka, Jl. Pemuda'];
 }
 
 function claim_badge($status)

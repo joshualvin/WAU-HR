@@ -5,6 +5,7 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
 require __DIR__ . '/inc/portal.php';
 require __DIR__ . '/inc/hris.php';
+require_once __DIR__ . '/inc/receipt.php';
 require __DIR__ . '/inc/payroll.php';
 require __DIR__ . '/inc/erp.php';
 require __DIR__ . '/inc/approval.php';
@@ -92,13 +93,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         audit('gudang_save', "$to: $n karyawan");
         flash("Rekap gudang $n karyawan disimpan. Bensin masuk ke Reimbursement (disetujui) dan dibayar bersama gaji periode ini.");
         redirect('payroll.php?' . http_build_query(['p' => 'gudang', 'from' => $from, 'to' => $to]));
+    } elseif ($action === 'rb_check') {   // read the receipt (again)
+        receipt_check((int)post('id'));
+        redirect(safe_back(post('back'), 'payroll.php?p=reimburse'));
     } elseif ($action === 'rb_add') {   // HR enters an approved claim for an employee (e.g. bensin for errands)
         $amt = (int)preg_replace('/\D/', '', post('jumlah'));
         $emp = q('SELECT pegawai_id, pegawai_nama FROM pegawai WHERE pegawai_id = ?', [(int)post('pegawai_id')])->fetch();
         if (!$emp || $amt <= 0 || !valid_date(post('tgl')) || !in_array(post('kategori'), reimburse_categories(), true)) flash('Isi pegawai, tanggal, kategori dan jumlah klaim dengan benar.', 'err');
         else {
-            q('INSERT INTO web_reimburse (pegawai_id, tgl, kategori, jumlah, keterangan, file, status, created_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$emp['pegawai_id'], post('tgl'), post('kategori'), $amt, mb_substr(trim(post('keterangan')), 0, 255), '', CLAIM_APPROVED, date('Y-m-d H:i:s'), actor()]);
+            q('INSERT INTO web_reimburse (pegawai_id, tgl, kategori, jumlah, keterangan, file, status, created_at, decided_by, vendor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$emp['pegawai_id'], post('tgl'), post('kategori'), $amt, mb_substr(trim(post('keterangan')), 0, 255), '', CLAIM_APPROVED, date('Y-m-d H:i:s'), actor(), mb_substr(post('vendor'), 0, 120)]);
             audit('rb_add', "{$emp['pegawai_nama']} " . post('kategori') . " $amt");
             flash('Klaim ' . h($emp['pegawai_nama']) . ' ' . rupiah($amt) . ' disimpan dan disetujui; dibayar bersama gaji periode berikutnya.');
         }
@@ -470,6 +474,7 @@ elseif ($p === 'reimburse'):
     <label class="field"><span>Tanggal</span><input type="date" name="tgl" value="<?= h($to) ?>" required></label>
     <label class="field"><span>Kategori</span><select name="kategori"><?php foreach (reimburse_categories() as $c): ?><option><?= h($c) ?></option><?php endforeach; ?></select></label>
     <label class="field"><span>Jumlah (Rp)</span><input type="text" inputmode="numeric" name="jumlah" required style="width:120px"></label>
+    <label class="field"><span>Tempat / SPBU</span><input type="text" name="vendor" maxlength="120" placeholder="mis. Pertamina 44.501.23" style="width:190px"></label>
     <label class="field" style="flex:1 1 220px"><span>Keterangan</span><input type="text" name="keterangan" maxlength="255" placeholder="mis. Bensin 17 trip × 15 km × Rp500"></label>
     <button class="btn primary">Tambah klaim (langsung disetujui)</button></form>
   <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
@@ -478,19 +483,21 @@ elseif ($p === 'reimburse'):
     <?php endforeach; ?>
   </div>
   <div class="tablecard"><div class="tablescroll"><table>
-    <thead><tr><th>Nama karyawan</th><th>Tanggal</th><th>Kategori</th><th class="num">Jumlah</th><th>Keterangan</th><th>Bukti</th><th>Status</th><th>Dibayar</th><th class="actions">Aksi</th></tr></thead><tbody>
+    <thead><tr><th>Nama karyawan</th><th>Tanggal</th><th>Kategori</th><th class="num">Jumlah</th><th>Keterangan</th><th>Status</th><th>Dibayar</th><th class="actions">Aksi</th></tr></thead><tbody>
     <?php foreach ($rows as $r): ?>
-      <tr><td><b><?= h($r['pegawai_nama']) ?></b> <span class="muted">PIN <?= h($r['pegawai_pin']) ?></span></td><td><?= h(fmt_date($r['tgl'])) ?></td><td><?= h($r['kategori']) ?></td>
+      <tr><td><b><?= h($r['pegawai_nama']) ?></b> <span class="muted">PIN <?= h($r['pegawai_pin']) ?></span></td><td><?= h(fmt_date($r['tgl'])) ?></td><td><?= h($r['kategori']) ?><?= $r['vendor'] !== '' ? '<br><span class="muted">' . h($r['vendor']) . '</span>' : '' ?></td>
         <td class="num"><b><?= rupiah($r['jumlah']) ?></b></td><td><?= h($r['keterangan']) ?></td>
-        <td><?= $r['file'] ? '<a href="receipt.php?id=' . (int)$r['id'] . '" target="_blank">Lihat</a>' : '—' ?></td><td><?= claim_badge($r['status']) ?></td>
+        <td><?= claim_badge($r['status']) ?></td>
         <td class="muted"><?= $r['paid_period_to'] ? 'gaji s/d ' . h(date('d-m-Y', strtotime($r['paid_period_to']))) : ($r['status'] === CLAIM_APPROVED ? 'gaji berikutnya' : '') ?></td>
         <td class="actions"><?php if ($r['status'] === CLAIM_PENDING): echo supervisor_badge('reimburse', $r['id'], $r['pegawai_id']) . ' '; foreach (['rb_approve' => ['primary', 'Setujui'], 'rb_reject' => ['outline', 'Tolak']] as $act => $b): ?>
           <form method="post" class="inline"><?= $csrf ?><input type="hidden" name="action" value="<?= $act ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="back" value="<?= $back ?>">
             <button class="btn small <?= $b[0] ?>"><?= $b[1] ?></button></form>
         <?php endforeach; endif; ?></td></tr>
+      <?php if ($r['file']): ?><tr class="cek"><td colspan="8"><div><a href="receipt.php?id=<?= (int)$r['id'] ?>" target="_blank">Lihat bukti</a> <?= receipt_result($r) ?> <?php if (receipt_key() !== ''): ?><form method="post" class="inline"><?= $csrf ?><input type="hidden" name="action" value="rb_check"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="back" value="<?= $back ?>"><button class="btn small"><?= $r['cek'] ? 'Periksa ulang' : 'Periksa bukti' ?></button></form><?php endif; ?></div></td></tr><?php endif; ?>
     <?php endforeach; ?>
     </tbody></table></div><?php if (!$rows): ?><div class="empty"><strong>Tidak ada klaim</strong>Karyawan mengirim klaim di Portal Pegawai.</div><?php endif; ?></div>
-  <p class="muted">Klaim yang disetujui ikut dibayar saat gaji periode berikutnya disimpan, sebagai pendapatan di luar penghasilan bruto PPh 21.</p>
+  <p class="muted">Klaim yang disetujui ikut dibayar saat gaji periode berikutnya disimpan, sebagai pendapatan di luar penghasilan bruto PPh 21.
+    <?= receipt_key() === '' ? 'Pembacaan foto bukti (tempat, tanggal, total, tanda tidak asli) belum aktif: isi anthropic_api_key di config.php. Foto yang sama yang dikirim dua kali tetap ditandai.' : 'Hasil pembacaan foto bukti hanya membantu; lihat fotonya sebelum menyetujui.' ?></p>
 <?php
 // ======================================================================= Saldo awal PPh 21
 elseif ($p === 'ytd'):

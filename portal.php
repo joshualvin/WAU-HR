@@ -11,6 +11,7 @@ require __DIR__ . '/inc/approval.php';
 require __DIR__ . '/inc/talent.php';
 require __DIR__ . '/inc/shifts.php';
 require __DIR__ . '/inc/hris.php';
+require_once __DIR__ . '/inc/receipt.php';
 
 $page = get('p', 'home');
 $error = '';
@@ -133,16 +134,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!valid_date(post('tgl')) || post('tgl') > date('Y-m-d')) $error = 'Isi tanggal pengeluaran (hari ini atau sebelumnya).';
         elseif (!in_array(post('kategori'), reimburse_categories(), true)) $error = 'Pilih kategori.';
         elseif ($amount <= 0) $error = 'Isi jumlah.';
+        elseif (post('vendor') === '') $error = 'Isi ' . vendor_hint(post('kategori'))[0] . ': di mana belinya.';
         elseif (post('keterangan') === '') $error = 'Isi keterangan.';
         else {
             list($file, $err) = save_receipt(isset($_FILES['bukti']) ? $_FILES['bukti'] : null);
             if ($err) $error = $err;
             elseif (!$file) $error = 'Lampirkan foto / PDF bukti pembayaran.';
             else {
-                q('INSERT INTO web_reimburse (pegawai_id, tgl, kategori, jumlah, keterangan, file, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                    [$me['id'], post('tgl'), post('kategori'), $amount, post('keterangan'), $file, CLAIM_PENDING, date('Y-m-d H:i:s')]);
+                q('INSERT INTO web_reimburse (pegawai_id, tgl, kategori, jumlah, keterangan, file, status, created_at, vendor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$me['id'], post('tgl'), post('kategori'), $amount, post('keterangan'), $file, CLAIM_PENDING, date('Y-m-d H:i:s'), mb_substr(post('vendor'), 0, 120)]);
+                $id = db()->lastInsertId();
                 audit('reimburse_request', "{$me['name']} " . post('kategori') . " $amount");
                 flash('Klaim reimbursement terkirim. Menunggu persetujuan HR.');
+                $found = receipt_check($id);   // the claim is already saved, so a failed check loses nothing
+                if ($found) flash('Periksa lagi klaim Anda: ' . implode('; ', array_column($found, 1)) . '. Kalau salah, batalkan lalu kirim ulang; kalau sudah benar, biarkan, HR yang memutuskan.', 'err');
                 redirect('portal.php?p=reimburse');
             }
         }
@@ -497,11 +502,14 @@ if ($page === 'home'):
       <?= csrf_field() ?><input type="hidden" name="action" value="rb_request">
       <label>Tanggal pengeluaran <input type="date" name="tgl" required max="<?= date('Y-m-d') ?>" value="<?= h(post('tgl', date('Y-m-d'))) ?>"></label>
       <label>Kategori <select name="kategori" required><?php foreach (reimburse_categories() as $k): ?><option <?= post('kategori') === $k ? 'selected' : '' ?>><?= h($k) ?></option><?php endforeach; ?></select></label>
+      <?php $vh = vendor_hint(post('kategori')); ?><label><span id="vendorlbl"><?= $vh[0] ?></span> <input name="vendor" required maxlength="120" value="<?= h(post('vendor')) ?>" placeholder="<?= h($vh[1]) ?>"></label>
       <label>Jumlah (Rp) <input name="jumlah" inputmode="numeric" required value="<?= h(post('jumlah')) ?>" placeholder="150000"></label>
       <label>Bukti (foto / PDF, maks 5 MB) <input type="file" name="bukti" accept="image/jpeg,image/png,image/webp,application/pdf" required style="height:auto;padding:6px"></label>
       <label class="wide">Keterangan <input name="keterangan" required maxlength="255" value="<?= h(post('keterangan')) ?>"></label>
       <div class="wide"><button class="btn primary">Kirim klaim</button> <span class="muted">Klaim yang disetujui dibayar bersama gaji berikutnya.</span></div>
     </form>
+    <script>(function () { var k = document.querySelector('[name=kategori]'), v = document.querySelector('[name=vendor]'), h = <?= json_encode(['Bensin' => vendor_hint('Bensin'), '' => vendor_hint('')]) ?>;
+      k.onchange = function () { var x = h[k.value] || h['']; document.getElementById('vendorlbl').textContent = x[0]; v.placeholder = x[1]; }; })();</script>
   </div>
   <h2>Riwayat klaim</h2>
   <div class="p-list">
@@ -509,7 +517,7 @@ if ($page === 'home'):
       <div class="p-item">
         <div class="p-date"><b><?= date('d', strtotime($r['tgl'])) ?></b><span><?= month_short($r['tgl']) . date(' y', strtotime($r['tgl'])) ?></span></div>
         <div class="p-main"><div><?= h($r['kategori']) ?> · <b><?= rupiah($r['jumlah']) ?></b></div>
-          <div class="muted"><?= h($r['keterangan']) ?><?= $r['paid_period_to'] ? ' · dibayar dengan gaji s/d ' . h(date('d-m-Y', strtotime($r['paid_period_to']))) : '' ?> · <a href="receipt.php?id=<?= (int)$r['id'] ?>" target="_blank">bukti</a></div></div>
+          <div class="muted"><?= $r['vendor'] !== '' ? h($r['vendor']) . ' · ' : '' ?><?= h($r['keterangan']) ?><?= $r['paid_period_to'] ? ' · dibayar dengan gaji s/d ' . h(date('d-m-Y', strtotime($r['paid_period_to']))) : '' ?> · <a href="receipt.php?id=<?= (int)$r['id'] ?>" target="_blank">bukti</a></div></div>
         <div style="display:flex;gap:6px;align-items:center"><?= claim_badge($r['status']) ?>
           <?php if ($r['status'] === CLAIM_PENDING): ?><form method="post" onsubmit="return confirm('Batalkan klaim ini?')"><?= csrf_field() ?>
             <input type="hidden" name="action" value="rb_cancel"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn small">Batal</button></form><?php endif; ?></div>
