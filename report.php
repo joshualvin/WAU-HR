@@ -23,10 +23,7 @@ page_header('Laporan Absensi', 'report.php');
     <?php elseif ($quarters): ?>
       <label>Kuartal <select name="from"><?= options($quarters, $from) ?></select></label>
     <?php else: ?>
-      <?= $periodLink(-1, $qs) ?>
-      <label>Tanggal <input type="date" name="from" value="<?= h($from) ?>"></label>
-      <label>s/d <input type="date" name="to" value="<?= h($to) ?>"></label>
-      <?= $periodLink(1, $qs) ?>
+      <span class="daterange"><?= $periodLink(-1, $qs) ?><input type="date" name="from" value="<?= h($from) ?>" aria-label="Dari tanggal">–<input type="date" name="to" value="<?= h($to) ?>" aria-label="Sampai tanggal"><?= $periodLink(1, $qs) ?></span>
     <?php endif; ?>
     <label>Pegawai <?= employee_select('pegawai_id', $pid, true, false) ?></label>
     <label>Departemen <select name="dept"><?= options(lookup('pembagian2'), $dept, 'Semua') ?></select></label>
