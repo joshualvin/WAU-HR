@@ -320,7 +320,7 @@ if ($page === 'home'):
     $c = ['ok' => 0, 'late' => 0, 'absent' => 0, 'leave' => 0, 'incomplete' => 0];
     $noScan = [];
     $dlToday = may_clock($emp, date('Y-m-d'));
-    foreach ($rows as $r) { if (isset($c[$r['status']])) $c[$r['status']]++; if ($r['late']) $c['late']++; if ($side = missing_scan($r, date('Y-m-d'))) $noScan[] = fmt_date($r['date']) . " ($side)"; }
+    foreach ($rows as $r) { if (isset($c[$r['status']]) && !still_waiting($r, date('Y-m-d'))) $c[$r['status']]++; if ($r['late']) $c['late']++; if ($side = missing_scan($r, date('Y-m-d'))) $noScan[] = fmt_date($r['date']) . " ($side)"; }
     list($quota, $taken, $pend) = leave_balance($me['id']);
     $pending = q('SELECT COUNT(*) FROM izin WHERE pegawai_id = ? AND izin_status = 0 AND ket_status = ?', [$me['id'], REQ_PENDING])->fetchColumn();
     $h = (int)date('G'); ?>
@@ -328,7 +328,7 @@ if ($page === 'home'):
     <div>
       <div class="p-hello"><?= $h < 11 ? 'Selamat pagi' : ($h < 15 ? 'Selamat siang' : ($h < 18 ? 'Selamat sore' : 'Selamat malam')) ?>, <?= h(explode(' ', $emp['pegawai_nama'])[0]) ?></div>
       <div class="muted"><?= h(fmt_date(date('Y-m-d'))) ?> · <?= h($t && $t['jk'] ? 'Jam kerja ' . $t['jk'] : ($t && $t['off'] ? $t['off'] : '')) ?></div>
-      <div style="margin-top:6px"><?= $t && $t['last'] ? ($t['first'] ? '<span class="badge b-ok">Sudah absen masuk dan pulang</span>' : '<span class="badge b-incomplete">Sudah absen pulang, scan masuk belum ada</span>') : ($t && $t['first'] ? '<span class="badge b-ok">Sudah absen masuk, belum pulang</span>' : (!$t || $t['off'] ? '' : '<span class="badge b-incomplete">Belum absen masuk hari ini</span>')) ?></div>
+      <div style="margin-top:6px"><?= $t && $t['last'] ? ($t['first'] ? '<span class="badge b-ok">Sudah absen masuk dan pulang</span>' : '<span class="badge b-incomplete">Sudah absen pulang, scan masuk belum ada</span>') : ($t && $t['first'] ? '<span class="badge b-ok">Sudah absen masuk, belum pulang</span>' : (!$t || $t['off'] || $t['leave'] ? '' : '<span class="badge b-incomplete">Belum absen masuk hari ini</span>')) ?></div>
     </div>
     <div class="p-today">
       <div><span class="muted">Masuk</span><b><?= $t && $t['first'] ? h($t['first']) : '--:--' ?></b></div>
@@ -413,7 +413,7 @@ if ($page === 'home'):
             <?php if ($r['ot']): ?><span class="badge b-leave">Lembur <?= fmt_minutes($r['ot']) ?></span><?php endif; ?></div>
           <div class="muted"><?= h(implode(' · ', array_filter(array_merge([$r['jk']], $r['leave'], [$r['off']])))) ?></div>
         </div>
-        <div><?= status_badge($r['status']) ?></div>
+        <div><?= day_badge($r, date('Y-m-d')) ?></div>
       </div>
     <?php endforeach; ?>
     <?php if (!$rows): ?><div class="p-item muted">Tidak ada data.</div><?php endif; ?>
@@ -568,7 +568,7 @@ if ($page === 'home'):
     <?php if (!$items): ?><p class="muted">Tidak ada pengajuan yang menunggu Anda.</p><?php endif; ?>
     <p class="muted">Persetujuan Anda diteruskan ke HR untuk keputusan akhir; penolakan langsung menolak pengajuan.</p></div>
   <h2>Kehadiran tim hari ini</h2>
-  <div class="p-list"><?php foreach ($todayRows as $r): ?><div class="p-item"><div class="p-main"><b><?= h($r['name']) ?></b><div class="muted"><?= h($r['first'] ?: '--:--') ?> – <?= h($r['last'] ?: '--:--') ?><?= $r['leave'] ? ' · ' . h(implode(', ', $r['leave'])) : '' ?></div></div><?= status_badge($r['status']) ?></div><?php endforeach; ?>
+  <div class="p-list"><?php foreach ($todayRows as $r): ?><div class="p-item"><div class="p-main"><b><?= h($r['name']) ?></b><div class="muted"><?= h($r['first'] ?: '--:--') ?> – <?= h($r['last'] ?: '--:--') ?><?= $r['leave'] ? ' · ' . h(implode(', ', $r['leave'])) : '' ?></div></div><?= day_badge($r, date('Y-m-d')) ?></div><?php endforeach; ?>
     <?php if (!$todayRows): ?><div class="p-item muted">Tidak ada data.</div><?php endif; ?></div>
 
 <?php elseif ($page === 'form'):

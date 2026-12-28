@@ -86,6 +86,20 @@ function portal_styles()
     return $out . theme_script() . '<link rel="icon" type="image/png" href="assets/logo.png">';
 }
 
+/** No scan yet today: the day is not over, so not an absence (unless on leave). */
+function still_waiting($r, $today)
+{
+    return $r['date'] === $today && $r['status'] === 'absent' && !$r['leave'];
+}
+
+/** status_badge() for the portal, where today is still running. */
+function day_badge($r, $today)
+{
+    if (still_waiting($r, $today)) return '<span class="badge b-incomplete">Belum absen</span>';
+    if ($r['date'] === $today && $r['status'] === 'incomplete' && $r['first']) return '<span class="badge b-ok">Sudah masuk</span>';
+    return status_badge($r['status']);
+}
+
 function month_short($date)
 {
     return ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][(int)date('n', strtotime($date)) - 1];

@@ -20,4 +20,10 @@ foreach ([['Penjualan', 'Head Office', true], ['Gudang', 'Gudang', false], ['Pen
     if (is_office_staff(['dep' => $c[0], 'kan' => $c[1]]) !== $c[2]) { fwrite(STDERR, "FAIL office staff $c[0] / $c[1]\n"); exit(1); }
     $ok++;
 }
+function status_badge($s) { return $s; }
+foreach ([['2026-12-28', 'absent', null, [], 'Belum absen'], ['2026-12-27', 'absent', null, [], 'absent'], ['2026-12-28', 'absent', null, ['Cuti pribadi'], 'absent'],
+          ['2026-12-28', 'incomplete', '07:44', [], 'Sudah masuk'], ['2026-12-27', 'incomplete', '07:44', [], 'incomplete'], ['2026-12-28', 'off', null, [], 'off']] as $c) {   // today is not over yet
+    if (strip_tags(day_badge(['date' => $c[0], 'status' => $c[1], 'first' => $c[2], 'leave' => $c[3]], '2026-12-28')) !== $c[4]) { fwrite(STDERR, "FAIL day badge $c[0] $c[1]\n"); exit(1); }
+    $ok++;
+}
 echo 'portal: ' . ($ok + 1) . " checks passed\n";
