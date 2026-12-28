@@ -27,6 +27,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = post('action');
     if ($action === 'save' || $action === 'publish') {
         $rows = calculate_payroll($from, $to);
+        if ($noScan = array_filter(array_column($rows, 'missing_scans'))) {
+            flash('Gaji belum disimpan: ' . array_sum(array_map('count', $noScan)) . ' scan masuk / pulang belum ada. Lengkapi dulu.', 'err');
+            redirect('payroll.php?p=run&' . http_build_query(['from' => $from, 'to' => $to]));
+        }
         save_payroll($rows, $action === 'publish');
         audit('payroll_' . $action, "$from..$to: " . count($rows) . ' karyawan');
         flash(count($rows) . ' slip gaji ' . ($action === 'publish' ? 'disimpan dan diterbitkan ke Portal Pegawai.' : 'disimpan sebagai draf.'));
@@ -372,9 +376,9 @@ $periodPicker = function ($pp) use ($from, $to) {
     $prev = date('Y-m-21', strtotime($from . ' -1 month')); $prevTo = date('Y-m-20', strtotime($to . ' -1 month'));
     $next = date('Y-m-21', strtotime($from . ' +1 month')); $nextTo = date('Y-m-20', strtotime($to . ' +1 month'));
     return '<form class="toolbar" method="get"><input type="hidden" name="p" value="' . $pp . '">'
-         . '<a class="btn small" href="payroll.php?' . h(http_build_query(['p' => $pp, 'from' => $prev, 'to' => $prevTo])) . '">‹</a>'
-         . '<input type="date" name="from" value="' . h($from) . '"> s/d <input type="date" name="to" value="' . h($to) . '">'
-         . '<a class="btn small" href="payroll.php?' . h(http_build_query(['p' => $pp, 'from' => $next, 'to' => $nextTo])) . '">›</a>'
+         . '<span class="daterange"><a class="btn small" aria-label="Periode sebelumnya" href="payroll.php?' . h(http_build_query(['p' => $pp, 'from' => $prev, 'to' => $prevTo])) . '">‹</a>'
+         . '<input type="date" name="from" value="' . h($from) . '" aria-label="Dari tanggal">–<input type="date" name="to" value="' . h($to) . '" aria-label="Sampai tanggal">'
+         . '<a class="btn small" aria-label="Periode berikutnya" href="payroll.php?' . h(http_build_query(['p' => $pp, 'from' => $next, 'to' => $nextTo])) . '">›</a></span>'
          . '<button class="btn">Tampilkan</button></form>';
 };
 
@@ -383,13 +387,18 @@ if ($p === 'run'):
     $rows = calculate_payroll($from, $to);
     $saved = q('SELECT COUNT(*) n, MAX(published) pub, MAX(created_at) at FROM web_payslip WHERE period_to = ?', [$to])->fetch();
     $missing = count(employees(true)) - count($rows);
+    $noScan = array_filter(array_column($rows, 'missing_scans', 'name'));   // days with only one scan: the pay cannot be right yet
+    $blocked = $rows && !$noScan ? '' : ' disabled';
     $tot = ['earn' => 0, 'ded' => 0, 'pph' => 0, 'net' => 0, 'co' => 0];
     foreach ($rows as $r) { $tot['earn'] += array_sum($r['earnings']); $tot['ded'] += array_sum($r['deductions']) - $r['pph21']; $tot['pph'] += $r['pph21']; $tot['net'] += $r['netto']; $tot['co'] += array_sum($r['company']); }
     hris_header('Proses gaji', 'payroll', 'payroll.php?p=run', 'Penggajian',
         '<form method="post" class="inline">' . $csrf . '<input type="hidden" name="from" value="' . h($from) . '"><input type="hidden" name="to" value="' . h($to) . '">'
-        . '<button class="btn" name="action" value="save"' . ($rows ? '' : ' disabled') . '>Simpan draf</button> '
-        . '<button class="btn primary" name="action" value="publish"' . ($rows ? '' : ' disabled') . ' onclick="return confirm(\'Simpan dan terbitkan slip gaji ke Portal Pegawai?\')">Simpan &amp; terbitkan</button></form>'); ?>
+        . '<button class="btn" name="action" value="save"' . $blocked . '>Simpan draf</button> '
+        . '<button class="btn primary" name="action" value="publish"' . $blocked . ' onclick="return confirm(\'Simpan dan terbitkan slip gaji ke Portal Pegawai?\')">Simpan &amp; terbitkan</button></form>'); ?>
   <?= $periodPicker('run') ?>
+  <?php if ($noScan): ?><div class="flash err" style="margin:0"><b>Gaji belum bisa disimpan: <?= array_sum(array_map('count', $noScan)) ?> scan belum ada.</b> Angka di bawah belum final.
+    <ul style="margin:6px 0;padding-left:18px"><?php foreach ($noScan as $name => $list): ?><li><?= h($name . ': ' . implode(', ', $list)) ?></li><?php endforeach; ?></ul>
+    <a href="hr.php?<?= h(http_build_query(['m' => 'report', 'tab' => 'kartushift', 'from' => $from, 'to' => $to])) ?>#scan-kurang">Isi di Kartu Shift</a></div><?php endif; ?>
   <?php if ($saved['n']): ?><div class="notice"><div><b><?= $saved['pub'] ? 'Sudah diterbitkan' : 'Draf tersimpan' ?></b>Periode ini disimpan <?= h(date('d-m-Y H:i', strtotime($saved['at']))) ?>. Menyimpan lagi menghitung ulang dari data kehadiran terbaru dan menimpa slip.</div></div><?php endif; ?>
   <?php if ($missing > 0): ?><div class="notice"><div><b><?= $missing ?> karyawan aktif belum punya data gaji</b>Isi di <a href="payroll.php?p=setup">Data gaji karyawan</a>; mereka tidak ikut dihitung.</div></div><?php endif; ?>
   <div class="counters" style="grid-template-columns:repeat(5,minmax(0,1fr))">

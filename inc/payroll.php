@@ -274,6 +274,13 @@ function pay_data()
     return $out;
 }
 
+/** The scan a day still needs ('masuk' / 'pulang'), or null: the days Kartu Shift lists as incomplete. Today's check-out may still come. */
+function missing_scan($r, $today)
+{
+    if ((bool)$r['first'] === (bool)$r['last'] || ($r['first'] && $r['date'] === $today)) return null;
+    return $r['first'] ? 'pulang' : 'masuk';
+}
+
 /**
  * Calculate one payroll period for every employee with a salary who worked in it: active ones, and those who left
  * during the period. Amounts in force at the end of the period (salary history, components); someone who joined or
@@ -322,10 +329,12 @@ function calculate_payroll($from, $to)
         foreach ($myComps as $cid => $amt) if (isset($defs[$cid]) && $defs[$cid]['kind'] === 'earning' && $defs[$cid]['fixed'] && $defs[$cid]['per'] === 'month') $fixedComp += $amt;
         $wage = $daily ? $p['upah_harian'] * $s['daily_month_days'] + $fixedComp : $p['gaji_pokok'] + $p['tunjangan'] + $fixedComp;
         $hourly = $wage / $s['ot_divisor'];
+        $noScan = [];
         $c = ['workdays' => 0, 'present' => 0, 'absent' => 0, 'late_min' => 0, 'early_min' => 0, 'ot_min' => 0, 'ot_rest_min' => 0, 'ot_pay' => 0, 'ot_rest_pay' => 0];
         $isGudang = isset($gudang['pembagian2'][$e['pembagian2_id']]) || isset($gudang['pembagian3'][$e['pembagian3_id']]);
         foreach ($myDays as $r) {
             if (($start && $r['date'] < $start) || ($end && $r['date'] > $end)) continue;   // not employed that day
+            if ($scan = missing_scan($r, date('Y-m-d'))) $noScan[] = fmt_date($r['date']) . " ($scan)";
             if (!$r['off']) $c['workdays']++;
             if ($r['first'] || $r['last']) $c['present']++;
             if ($r['status'] === 'absent') $c['absent']++;
@@ -412,7 +421,7 @@ function calculate_payroll($from, $to)
             'pph21_refund' => $refund,
             'netto' => $earnTotal + $reimb + $refund - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $tax - $compTotal - $loanTotal, 'prorate' => $factor < 1 ? [$mine, $all] : null, 'pay_type' => $daily ? 'daily' : 'monthly',
             'reimburse_ids' => array_map('intval', array_column($myClaims, 'id')),
-            'loans' => $myLoans, 'kasbon' => $loanTotal,
+            'loans' => $myLoans, 'kasbon' => $loanTotal, 'missing_scans' => $noScan,
         ];
     }
     return $out;

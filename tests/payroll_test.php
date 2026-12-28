@@ -5,6 +5,15 @@ require __DIR__ . '/../inc/govcal.php';
 $ok = 0;
 function check($label, $got, $want) { global $ok; if ($got !== $want) { fwrite(STDERR, "FAIL $label: got " . var_export($got, true) . ', want ' . var_export($want, true) . "\n"); exit(1); } $ok++; }
 
+// a day with only one scan stops the payroll; today's check-out may still come
+$day = function ($first, $last, $date = '2026-12-24') { return missing_scan(['date' => $date, 'first' => $first, 'last' => $last], '2026-12-28'); };
+check('both scans', $day('07:43', '16:46'), null);
+check('no scan at all', $day(null, null), null);
+check('no check-out', $day('07:43', null), 'pulang');
+check('no check-in', $day(null, '16:46'), 'masuk');
+check('today, not home yet', $day('07:43', null, '2026-12-28'), null);
+check('today, no check-in', $day(null, '16:46', '2026-12-28'), 'masuk');
+
 // PTKP and TER categories (PP 58/2023)
 check('ptkp TK/0', ptkp_amount('TK/0'), 54000000);
 check('ptkp K/3', ptkp_amount('K/3'), 72000000);
