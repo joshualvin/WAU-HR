@@ -45,8 +45,8 @@ h1, h2, h3 { letter-spacing: -.01em; }
 .btn.primary:hover, .btn.primary:active { background: color-mix(in srgb, var(--ink) 90%, var(--bg)); }
 .band .btn.primary, .lg .btn.primary { background: var(--primary); border-color: var(--primary); }
 .band .btn.primary:hover, .lg .btn.primary:hover { background: color-mix(in srgb, var(--primary) 90%, var(--bg)); }
-.btn.danger:not(.small):hover { background: color-mix(in srgb, var(--bad) 90%, var(--bg)); }
-td .btn.danger:not(.small), td .btn.danger:not(.small):hover { background: var(--bg); color: var(--bad); } td .btn.danger:not(.small):hover { background: var(--bad-soft); }   /* one per row: outlined */
+.btn.danger:hover { background: color-mix(in srgb, var(--bad) 90%, var(--bg)); }
+td .btn.danger { background: var(--bg); color: var(--bad); } td .btn.danger:hover { background: var(--bad-soft); }   /* one per row: outlined */
 .btn:disabled { opacity: .64; box-shadow: none; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 11px; border-color: var(--kit-border); border-radius: 10px; font-weight: 500; font-size: 13px; box-shadow: var(--kit-xs); }
 .chip:hover { background: var(--kit-hover); border-color: var(--kit-border); }

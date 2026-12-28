@@ -7,6 +7,7 @@ if (!is_file(__DIR__ . '/../config.php')) {
     exit('config.php belum ada - salin config.example.php menjadi config.php lalu isi login database.');
 }
 $CONFIG = require __DIR__ . '/../config.php';
+$CONFIG += ['company' => 'Wahyu Agung Utama'];   // the name on top, on slips and letters; config.php can set another
 date_default_timezone_set(isset($CONFIG['timezone']) ? $CONFIG['timezone'] : 'Asia/Jakarta');
 
 if (PHP_SAPI !== 'cli') {

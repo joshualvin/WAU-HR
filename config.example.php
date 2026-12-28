@@ -18,6 +18,8 @@ return [
     'sync_db'   => 'fin_pro',
     'sync_user' => 'root',
     'sync_pass' => '',
+    // Optional: company name on top of the app, on salary slips and letters (default Wahyu Agung Utama)
+    // 'company' => 'PT ...',
     // Optional, printed on the bukti potong PPh 21: company NPWP and the name of the person who signs it
     'company_npwp' => '',
     'tax_signer'   => '',
