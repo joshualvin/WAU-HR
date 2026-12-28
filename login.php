@@ -36,19 +36,6 @@ $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
 <link rel="stylesheet" href="assets/hris.css?v=<?= (int)@filemtime(__DIR__ . '/assets/hris.css') ?>">
 <link rel="stylesheet" href="assets/kit.css?v=<?= (int)@filemtime(__DIR__ . '/assets/kit.css') ?>">
 <?= theme_script() ?><link rel="icon" type="image/png" href="assets/logo.png">
-<style>
-.lg { min-height: 100%; display: grid; place-items: center; padding: 16px; }
-.lg .card { width: 100%; max-width: 380px; padding: 28px; }
-.lg .brand { justify-content: center; margin-bottom: 18px; }
-.lg .brandtext { display: block !important; }
-.lg h1 { font-size: 18px; margin: 0 0 14px; text-align: center; }
-.lg form { display: grid; gap: 12px; }
-.lg label { display: grid; gap: 4px; font-weight: 500; font-size: 13px; }
-.lg input:not([type=checkbox]) { width: 100%; padding: 8px 11px; }
-.lg .show { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); }
-@media (max-width: 860px) { .lg input { font-size: 16px; } }
-.lg .btn { justify-content: center; width: 100%; padding: 9px; }
-</style>
 </head>
 <body class="lg">
 <div class="card">

@@ -55,7 +55,7 @@ Retired 22 Dec 2026: head office now scans on the Kantor machine (Fingerspot.io)
 
 ## HR Overview and Portal Pegawai
 - **HR Overview** (`hr.php`, HR button in the toolbar): who is in today, pending time-off requests (Setujui / Tolak), leave in the next 7 days, birthdays, employee list, and links back to the Fingerspot-style screens to enter attendance.
-- **Portal Pegawai** (`portal.php`): employees clock in / clock out from the browser (live attendance, saved as a Tidak scan that counts straight away), sign in with their PIN and a login code HR creates on HR Overview ("Buat kode login", shown once). They see their attendance for the 21st–20th period, request leave, see their leave balance and profile, and can change their code.
+- **Portal Pegawai** (`portal.php`): employees sign in with their WAU ERP account, or with their PIN and a login code (shown once); HR sets both per employee on **Karyawan → Akses Portal Pegawai**. Only main office staff (not Gudang) can clock in / clock out from their phone, and only on a day HR has marked as dinas luar (DL, Input Cepat); otherwise the machine counts. It is saved as a Tidak scan that counts straight away. **Slip Gaji** shows the breakdown of every published payslip and THR slip on the page, with the printable version one click away. They see their attendance for the 21st–20th period, request leave, see their leave balance and profile, and can change their code.
 - A request is an `izin` row with `izin_status = 0` and `ket_status = 'Menunggu'` until HR decides (approved = 1; rejected keeps 0 with `ket_status = 'Ditolak'`). The app adds one table, `web_emp`, for portal login codes.
 
 ## Penggajian (payroll and PPh 21)
@@ -89,7 +89,7 @@ Rates and TER brackets are in `inc/payroll.php`; `php tests/payroll_test.php` ch
 - **Bukti potong** (`payroll.php?p=bupot`, `bupot.php`): the annual BPA1 (1721-A1) per permanent employee from the year's saved payslips and THR, printable one by one or all at once, and visible to the employee in **Portal Pegawai → Slip Gaji** once a payslip of that year is published. It is final after December's payroll is saved. Set `company_npwp` and `tax_signer` in `config.php` to print them on it. Filing itself still goes through e-Bupot in Coretax.
 
 ## Lembur and reimbursement
-- **Portal Pegawai → Lembur**: employees request overtime (date, start, end, reason). **HR → Manajemen Waktu → Lembur** approves or rejects, next to what the machine recorded that day.
+- **Lembur** needs no request: it is counted from the scans, and employees see it per day in **Portal Pegawai → Kehadiran Saya** and on their payslip.
 - **Portal Pegawai → Reimbursement**: employees claim expenses with a photo or PDF receipt (max 5 MB, checked by content). **HR → Penggajian → Reimbursement** approves or rejects. Approved claims are paid with the next saved payroll as a non-taxable earning and marked with that period.
 - **Pengaturan gaji → Lembur harus diajukan**: 0 (default) pays overtime from scans as before; 1 pays only up to the approved request per day.
 - Receipts are stored in `uploads/receipts/` (kept out of git, blocked for direct web access by `uploads/.htaccess`) and opened through `receipt.php`, only by an admin or the employee who uploaded them.

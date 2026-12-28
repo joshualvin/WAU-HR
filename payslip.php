@@ -11,23 +11,10 @@ $id = (int)get('id');
 $admin = current_user() && current_user()['role'] === 'admin';
 $emp = current_emp();
 if (!$admin && (!$emp || $emp['id'] !== $id)) { http_response_code(403); exit('Tidak boleh membuka slip ini.'); }
-if (get('thr') !== '') {
-    // a THR slip shown in the payslip layout
-    $t = q('SELECT s.*, t.name, t.holiday, t.pay_date, t.published FROM web_thr_slip s JOIN web_thr t ON t.id = s.thr_id WHERE s.thr_id = ? AND s.pegawai_id = ?' . ($admin ? '' : ' AND t.published = 1'),
-        [(int)get('thr'), $id])->fetch();
-    if (!$t) { http_response_code(404); exit('Slip THR tidak ditemukan.'); }
-    $pay = q('SELECT ptkp, npwp FROM web_pay_emp WHERE pegawai_id = ?', [$id])->fetch() ?: ['ptkp' => 'TK/0', 'npwp' => ''];
-    $row = ['period_from' => $t['pay_date'], 'period_to' => $t['pay_date'], 'netto' => $t['netto'], 'bruto' => $t['amount']];
-    $l = ['ptkp' => $pay['ptkp'], 'npwp' => $pay['npwp'], 'counts' => null, 'company' => [],
-          'earnings' => ['THR (masa kerja ' . (int)$t['months'] . ' bulan, upah ' . rupiah($t['upah']) . ')' => (int)$t['amount']],
-          'deductions' => array_filter(['PPh 21' => (int)$t['pph21']]), 'pph21_note' => $t['note']];
-    $docTitle = h($t['name']) . ' · dibayar ' . h(date('d-m-Y', strtotime($t['pay_date'])));
-} else {
-    $row = q('SELECT * FROM web_payslip WHERE period_to = ? AND pegawai_id = ?' . ($admin ? '' : ' AND published = 1'), [$to, $id])->fetch();
-    if (!$row) { http_response_code(404); exit('Slip gaji tidak ditemukan.'); }
-    $l = json_decode($row['detail'], true);
-    $docTitle = 'Slip gaji · ' . h(date('d-m-Y', strtotime($row['period_from']))) . ' s/d ' . h(date('d-m-Y', strtotime($row['period_to'])));
-}
+$slip = load_slip($id, $to, get('thr'), !$admin);
+if (!$slip) { http_response_code(404); exit('Slip tidak ditemukan.'); }
+list($row, $l, $docTitle) = $slip;
+$docTitle = h($docTitle);
 $e = q('SELECT p.*, p1.pembagian1_nama jab, p2.pembagian2_nama dep FROM pegawai p LEFT JOIN pembagian1 p1 ON p1.pembagian1_id = p.pembagian1_id
         LEFT JOIN pembagian2 p2 ON p2.pembagian2_id = p.pembagian2_id WHERE p.pegawai_id = ?', [$id])->fetch();
 $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';

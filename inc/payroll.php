@@ -427,6 +427,28 @@ function calculate_payroll($from, $to)
     return $out;
 }
 
+/**
+ * One saved payslip (period ending $to) or THR slip ($thr = its id) of an employee: [row, breakdown (earnings, deductions, company, counts…), title], or null.
+ * $published = true: only when HR has published it (what the employee may see).
+ */
+function load_slip($id, $to, $thr, $published)
+{
+    if ((string)$thr !== '') {   // a THR slip in the payslip layout
+        $t = q('SELECT s.*, t.name, t.holiday, t.pay_date, t.published FROM web_thr_slip s JOIN web_thr t ON t.id = s.thr_id WHERE s.thr_id = ? AND s.pegawai_id = ?' . ($published ? ' AND t.published = 1' : ''),
+            [(int)$thr, $id])->fetch();
+        if (!$t) return null;
+        $pay = q('SELECT ptkp, npwp FROM web_pay_emp WHERE pegawai_id = ?', [$id])->fetch() ?: ['ptkp' => 'TK/0', 'npwp' => ''];
+        return [['period_from' => $t['pay_date'], 'period_to' => $t['pay_date'], 'netto' => $t['netto'], 'bruto' => $t['amount']],
+                ['ptkp' => $pay['ptkp'], 'npwp' => $pay['npwp'], 'counts' => null, 'company' => [],
+                 'earnings' => ['THR (masa kerja ' . (int)$t['months'] . ' bulan, upah ' . rupiah($t['upah']) . ')' => (int)$t['amount']],
+                 'deductions' => array_filter(['PPh 21' => (int)$t['pph21']]), 'pph21_note' => $t['note']],
+                $t['name'] . ' · dibayar ' . date('d-m-Y', strtotime($t['pay_date']))];
+    }
+    $row = q('SELECT * FROM web_payslip WHERE period_to = ? AND pegawai_id = ?' . ($published ? ' AND published = 1' : ''), [$to, $id])->fetch();
+    if (!$row) return null;
+    return [$row, json_decode($row['detail'], true), 'Slip gaji · ' . date('d-m-Y', strtotime($row['period_from'])) . ' s/d ' . date('d-m-Y', strtotime($row['period_to']))];
+}
+
 function save_payroll($rows, $publish)
 {
     if ($rows) record_loan_deductions(reset($rows)['period_to'], $rows);

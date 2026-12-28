@@ -35,7 +35,7 @@ function notify_build($d, $today)
     $out = [];
     $add = function ($level, $group, $title, $detail, $link) use (&$out) { $out[] = ['level' => $level, 'group' => $group, 'title' => $title, 'detail' => $detail, 'link' => $link]; };
 
-    $pend = ['izin' => ['Cuti / izin', 'hr.php?m=timeoff'], 'lembur' => ['Lembur', 'hr.php?m=overtime'], 'reimburse' => ['Reimbursement', 'payroll.php?p=reimburse'],
+    $pend = ['izin' => ['Cuti / izin', 'hr.php?m=timeoff'], 'reimburse' => ['Reimbursement', 'payroll.php?p=reimburse'],
              'kasbon' => ['Kasbon', 'payroll.php?p=loans'], 'profil' => ['Perubahan data pribadi', 'hr.php?m=home#tugas']];
     foreach ($pend as $k => $p) {
         $n = isset($d['pending'][$k]) ? (int)$d['pending'][$k] : 0;
@@ -83,7 +83,6 @@ function notify_collect($today)
     $d = ['pending' => [], 'alerts' => [], 'birthdays' => [], 'anniversaries' => [], 'devices' => [], 'transfers' => [], 'no_status' => 0];
     if (defined('REQ_PENDING')) $d['pending']['izin'] = $c('SELECT COUNT(*) FROM izin WHERE izin_status = 0 AND ket_status = ? AND izin_jenis_id NOT BETWEEN 100 AND 105', [REQ_PENDING]);
     if (defined('CLAIM_PENDING')) {
-        $d['pending']['lembur'] = $c('SELECT COUNT(*) FROM web_overtime WHERE status = ?', [CLAIM_PENDING]);
         $d['pending']['reimburse'] = $c('SELECT COUNT(*) FROM web_reimburse WHERE status = ?', [CLAIM_PENDING]);
     }
     $d['pending']['kasbon'] = $c("SELECT COUNT(*) FROM web_loan WHERE status = 'pending'");

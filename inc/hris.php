@@ -21,6 +21,11 @@ function hris_icon($name)
         'bell'     => '<path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
         'plug'     => '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
         'device'   => '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 6.5h6v4H9zM9.5 14.5h.01M12 14.5h.01M14.5 14.5h.01M9.5 17.5h.01M12 17.5h.01M14.5 17.5h.01"/>',
+        'calendar' => '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+        'moon'     => '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+        'receipt'  => '<path d="M5 3v18l2.3-1.6L9.7 21l2.3-1.6 2.3 1.6 2.4-1.6L19 21V3z"/><path d="M9 8h6M9 12h6"/>',
+        'out'      => '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
+        'more'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
         'chev'     => '<path d="M9 6l6 6-6 6"/>',
     ];
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' . $p[$name] . '</svg>';
@@ -32,9 +37,9 @@ function hris_modules()
     global $CONFIG;
     $mods = [
         'home'     => ['Beranda', 'home', ['home' => 'Beranda']],
-        'employee' => ['Karyawan', 'people', ['employees' => 'Daftar karyawan', 'transfer.php' => 'Mutasi karyawan', 'bulkupdate.php' => 'Update data massal', 'recruit.php?p=manpower' => 'Manpower planning', 'talent.php?p=onboarding&t=onboarding' => 'Onboarding', 'talent.php?p=onboarding&t=offboarding' => 'Offboarding', 'discipline.php' => 'Surat peringatan']],
+        'employee' => ['Karyawan', 'people', ['employees' => 'Daftar karyawan', 'transfer.php' => 'Mutasi karyawan', 'bulkupdate.php' => 'Update data massal', 'recruit.php?p=manpower' => 'Manpower planning', 'talent.php?p=onboarding&t=onboarding' => 'Onboarding', 'talent.php?p=onboarding&t=offboarding' => 'Offboarding', 'discipline.php' => 'Surat peringatan', 'portalaccess' => 'Akses Portal Pegawai']],
         'recruit'  => ['Rekrutmen', 'brief', ['recruit.php?p=jobs' => 'Lowongan & kandidat', 'careers.php' => 'Halaman karir']],
-        'time'     => ['Waktu', 'clock', ['timeoff' => 'Cuti & Izin', 'attendance' => 'Kehadiran', 'gps.php' => 'Scan GPS (FiO)', 'overtime' => 'Lembur', 'calendar.php' => 'Kalender', 'shifts' => 'Jadwal shift', 'oncall.php' => 'On call', 'swaps' => 'Tukar shift', 'balance' => 'Saldo cuti', 'report.php?tab=harian' => 'Laporan waktu']],
+        'time'     => ['Waktu', 'clock', ['timeoff' => 'Cuti & Izin', 'attendance' => 'Kehadiran', 'gps.php' => 'Scan GPS (FiO)', 'calendar.php' => 'Kalender', 'shifts' => 'Jadwal shift', 'oncall.php' => 'On call', 'swaps' => 'Tukar shift', 'balance' => 'Saldo cuti', 'report.php?tab=harian' => 'Laporan waktu']],
         'finance'  => ['Keuangan', 'wallet', ['payroll.php?p=reimburse' => 'Reimbursement', 'payroll.php?p=loans' => 'Kasbon', 'payroll.php?p=bonus' => 'Bonus penjualan', 'payroll.php?p=gudang' => 'Rekap gudang (driver & bensin)']],
         'payroll'  => ['Penggajian', 'money', ['payroll.php?p=run' => 'Proses gaji', 'payroll.php?p=components' => 'Komponen gaji', 'taxsim.php' => 'Simulasi pajak', 'payroll.php?p=bupot' => 'Bukti potong', 'payalloc.php' => 'Alokasi biaya gaji',
                                                'payroll.php?p=setup' => 'Data gaji karyawan', 'payroll.php?p=ytd' => 'Saldo awal PPh 21', 'payroll.php?p=thr' => 'THR', 'payroll.php?p=settle' => 'Pesangon & penyelesaian', 'payroll.php?p=slips' => 'Riwayat & slip gaji']],
@@ -61,13 +66,13 @@ function hris_machines()
     return ['scans.php' => 'Data Scanlog', 'devices.php' => 'Daftar Mesin', 'cloud.php' => 'Download Fingerspot.io', 'sync.php' => 'Sinkron dari Program', 'gps.php' => 'Scan GPS (FiO)'];
 }
 
-/** Things waiting for HR: leave and overtime requests, reimbursements and profile changes (the bell in the top bar). */
+/** Things waiting for HR: leave requests, reimbursements and profile changes (the bell in the top bar). */
 function hris_pending_count()
 {
     $c = function ($sql, $params = []) { try { return (int)q($sql, $params)->fetchColumn(); } catch (Exception $e) { return 0; } };   // a table may not exist yet on a fresh install
     $n = 0;
     if (defined('REQ_PENDING')) $n += $c('SELECT COUNT(*) FROM izin WHERE izin_status = 0 AND ket_status = ? AND izin_jenis_id NOT BETWEEN 100 AND 105', [REQ_PENDING]);
-    if (defined('CLAIM_PENDING')) foreach (['web_overtime', 'web_reimburse'] as $t) $n += $c("SELECT COUNT(*) FROM $t WHERE status = ?", [CLAIM_PENDING]);
+    if (defined('CLAIM_PENDING')) $n += $c('SELECT COUNT(*) FROM web_reimburse WHERE status = ?', [CLAIM_PENDING]);
     return $n + $c("SELECT COUNT(*) FROM web_profile_request WHERE status = 'pending'");
 }
 

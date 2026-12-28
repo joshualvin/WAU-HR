@@ -885,7 +885,6 @@ else:
                                 'ot_net_gudang' => 'Gudang: lembur dikurangi pulang cepat dan terlambat, tarif 1,5x (1 = ya, 0 = tidak)',
                                 'late_tolerance' => 'Toleransi terlambat per hari hadir untuk perhitungan lembur gudang (menit)',
                                 'fuel_per_km' => 'Penggantian bensin kantor-gudang (Rp per km)',
-                                'ot_requires_approval' => 'Lembur harus diajukan (1 = hanya bayar lembur yang disetujui, 0 = bayar dari scan)',
                                 'umr' => 'UMR/UMK daerah (Rp / bulan, 0 = tidak dicek): gaji pokok + tunjangan tetap di bawahnya diberi tanda di Data gaji karyawan',
                                 'daily_month_days' => 'Harian lepas: upah sebulan = upah harian × (25 untuk 6 hari kerja, 21 untuk 5 hari)'],
     ];

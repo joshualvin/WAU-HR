@@ -3,6 +3,7 @@
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/recruit.php';
 require __DIR__ . '/inc/career.php';
+require_once __DIR__ . '/inc/portal.php';
 // with the careers site connected, applicants go there (its applications come back through Rekrutmen)
 if (career_enabled()) redirect(career_url() . '/');
 ensure_recruit_tables();
@@ -41,24 +42,23 @@ $jobs = $job ? [] : q("$openSql ORDER BY j.created_at DESC")->fetchAll();
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karir · <?= h($company) ?></title>
-<link rel="stylesheet" href="assets/portal.css?v=<?= (int)@filemtime(__DIR__ . '/assets/portal.css') ?>">
-<?= theme_script() ?><link rel="icon" type="image/png" href="assets/logo.png">
-<style>textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--field); border-radius: 8px; min-height: 110px; } .hp { position: absolute; left: -9999px; } .job-desc { white-space: pre-line; }</style>
+<?= portal_styles() ?>
+<style>.hp { position: absolute; left: -9999px; } .job-desc { white-space: pre-line; }</style>
 </head>
-<body>
-<header class="p-top"><a class="p-brand" href="careers.php"><?= h($company) ?> · Karir</a></header>
-<div class="p-wrap">
-  <?php foreach (take_flashes() as $f): ?><div class="p-alert <?= h($f[0]) ?>"><?= h($f[1]) ?></div><?php endforeach; ?>
+<body class="portal careers">
+<header class="top"><a class="brand" href="careers.php"><img class="mark" src="assets/logo.png" alt="" width="32" height="32"><span class="brandtext"><b><?= h($company) ?></b><small>Karir</small></span></a></header>
+<div class="content">
+  <?php foreach (take_flashes() as $f): ?><div class="flash <?= h($f[0]) ?>"><?= h($f[1]) ?></div><?php endforeach; ?>
   <?php if (get('done')): ?>
-    <div class="p-card"><h2>Lamaran terkirim</h2><p>Terima kasih. Tim HR akan menghubungi Anda lewat email atau HP bila lamaran Anda lolos seleksi berkas.</p>
-      <a class="p-btn" href="careers.php">Lihat lowongan lain</a></div>
+    <div class="card"><h2>Lamaran terkirim</h2><p>Terima kasih. Tim HR akan menghubungi Anda lewat email atau HP bila lamaran Anda lolos seleksi berkas.</p>
+      <a class="btn" href="careers.php">Lihat lowongan lain</a></div>
   <?php elseif ($job): ?>
     <a href="careers.php">← Semua lowongan</a>
-    <div class="p-card" style="margin-top:10px"><h1><?= h($job['title']) ?></h1>
+    <div class="card"><h1><?= h($job['title']) ?></h1>
       <div class="muted"><?= h(implode(' · ', array_filter([$job['dep'], $job['kan'], $job['employment']]))) ?><?= $job['close_date'] ? ' · ditutup ' . h(date('d-m-Y', strtotime($job['close_date']))) : '' ?></div>
       <?php if ($job['description'] !== ''): ?><h2>Deskripsi pekerjaan</h2><div class="job-desc"><?= h($job['description']) ?></div><?php endif; ?>
       <?php if ($job['requirements'] !== ''): ?><h2>Kualifikasi</h2><div class="job-desc"><?= h($job['requirements']) ?></div><?php endif; ?></div>
-    <div class="p-card" id="apply"><h2>Lamar sekarang</h2>
+    <div class="card" id="apply"><h2>Lamar sekarang</h2>
       <form method="post" enctype="multipart/form-data" class="p-form two"><?= csrf_field() ?><input type="hidden" name="job" value="<?= (int)$job['id'] ?>">
         <label>Nama lengkap<input type="text" name="name" required maxlength="120"></label>
         <label>Email<input type="email" name="email" required maxlength="120"></label>
@@ -71,7 +71,7 @@ $jobs = $job ? [] : q("$openSql ORDER BY j.created_at DESC")->fetchAll();
         <label>CV (PDF, JPG atau PNG, maks. 5 MB)<input type="file" name="cv" required accept=".pdf,.jpg,.jpeg,.png"></label>
         <label class="wide">Surat lamaran / pesan singkat (opsional)<textarea name="cover" maxlength="5000"></textarea></label>
         <label class="hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-        <div class="wide"><button class="p-btn primary">Kirim lamaran</button></div>
+        <div class="wide"><button class="btn primary">Kirim lamaran</button></div>
       </form></div>
   <?php else: ?>
     <h1>Lowongan di <?= h($company) ?></h1>
@@ -79,7 +79,7 @@ $jobs = $job ? [] : q("$openSql ORDER BY j.created_at DESC")->fetchAll();
     <div class="p-list">
       <?php foreach ($jobs as $j): ?>
         <a class="p-item" href="careers.php?job=<?= (int)$j['id'] ?>"><div class="p-main"><b><?= h($j['title']) ?></b>
-          <div class="muted"><?= h(implode(' · ', array_filter([$j['dep'], $j['kan'], $j['employment']]))) ?></div></div><span class="p-btn small">Lihat</span></a>
+          <div class="muted"><?= h(implode(' · ', array_filter([$j['dep'], $j['kan'], $j['employment']]))) ?></div></div><span class="btn small">Lihat</span></a>
       <?php endforeach; ?>
       <?php if (!$jobs): ?><div class="p-item muted">Belum ada lowongan yang dibuka saat ini.</div><?php endif; ?>
     </div>

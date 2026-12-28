@@ -24,6 +24,19 @@ function dl_days($from, $to)
     return array_filter($out);
 }
 
+/** Main office staff may clock in / out from their phone, on a day marked DL; Gudang (as in payroll: the department or the office says so) never. $emp has dep and kan. */
+function is_office_staff($emp)
+{
+    return stripos($emp['dep'] . ' ' . $emp['kan'], 'gudang') === false;
+}
+
+function may_clock($emp, $date)
+{
+    if (!is_office_staff($emp)) return false;
+    ensure_dl_tables();
+    return isset(dl_days($date, $date)[(int)$emp['pegawai_id']]);
+}
+
 /** Uang DL for a list of dates: Saturdays at the Saturday rate, every other day at the weekday rate. Returns [amount, weekdays, saturdays]. */
 function dl_pay($dates, $s)
 {

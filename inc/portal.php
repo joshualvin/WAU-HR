@@ -78,6 +78,37 @@ function decide_request($key, $approve)
     audit($approve ? 'request_approve' : 'request_reject', $row['pegawai_nama'] . ' ' . $row['izin_tgl'] . ' type ' . $row['izin_jenis_id']);
 }
 
+/** Stylesheets of the portal and the careers page: the HR side's, plus the few things only they have. */
+function portal_styles()
+{
+    $out = '';
+    foreach (['hris', 'kit', 'portal'] as $css) $out .= '<link rel="stylesheet" href="assets/' . $css . '.css?v=' . (int)@filemtime(__DIR__ . "/../assets/$css.css") . '">' . "\n";
+    return $out . theme_script() . '<link rel="icon" type="image/png" href="assets/logo.png">';
+}
+
+function month_short($date)
+{
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][(int)date('n', strtotime($date)) - 1];
+}
+
+/**
+ * Akses Portal: which WAU ERP user names change. $posted and $current are [pegawai_id => user name]; '' or no row = not linked.
+ * Returns [[pegawai_id => new name], the name given to two people or null]. MySQL and WAU ERP both ignore case.
+ */
+function erp_links_plan($posted, $current)
+{
+    $changed = [];
+    foreach ($posted as $id => $login) if ($login !== (isset($current[$id]) ? $current[$id] : '')) $changed[$id] = $login;
+    $seen = [];
+    foreach (array_replace($current, $posted) as $login) {
+        if ($login === '') continue;
+        $k = mb_strtolower($login);
+        if (isset($seen[$k])) return [[], $login];
+        $seen[$k] = true;
+    }
+    return [$changed, null];
+}
+
 function initials($name)
 {
     $p = preg_split('/\s+/', trim($name));

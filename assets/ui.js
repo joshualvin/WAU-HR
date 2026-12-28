@@ -27,7 +27,7 @@
     d.querySelectorAll('form[data-sent]').forEach(function (f) { delete f.dataset.sent; });
   });
   // tabs wider than a phone: the open one in the middle, so its neighbours can be seen
-  d.querySelectorAll('.p-top nav a.on, .tabs a.on').forEach(function (a) {
+  d.querySelectorAll('.tabs a.on').forEach(function (a) {
     var p = a.parentElement;
     p.scrollLeft += a.getBoundingClientRect().left - p.getBoundingClientRect().left - (p.clientWidth - a.offsetWidth) / 2;
   });

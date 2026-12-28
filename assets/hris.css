@@ -5,7 +5,7 @@
   --ink: #232933; --muted: #626b79; --faint: #8a93a3; --line: #e2e5ea; --line-strong: #cfd4dc;
   --bg: #ffffff; --canvas: #f6f7f9; --band: #eef1f6; --fly: #232933; --fly-ink: #e9ecf2; --fly-muted: #8a93a3;
   --ok: #24935c; --ok-soft: #e2f4ea; --warn: #c86f05; --warn-soft: #fdf0dd;
-  --bad: #d23f35; --bad-soft: #fde8e6; --off: #7356d1; --off-soft: #eee9fb; --info-soft: #fff7e6; --info-line: #f3d9a4;
+  --bad: #d23f35; --bad-soft: #fde8e6; --off: #6D50CB; --off-soft: #eee9fb; --info-soft: #fff7e6; --info-line: #f3d9a4;
   --izin: #ffe58f; --libur: #a9d3ff; --cek: #dccbfa; --absen: #f2aca3;   /* report cells: leave, scans on a day off, day to check, absent */
   --c1: #C2622D; --c2: #2F4A41; --c3: #D9A441; --c4: #6FA08E; --c5: #7A5C46; --c6: #9A9DA2;   /* charts (inc/homestats.php) */
   --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -548,3 +548,17 @@ table.rep td.miss, table.rep td.absen { -webkit-print-color-adjust: exact; print
 #scan-kurang tr.done td { color: var(--muted); } #scan-kurang tr.done .btn { display: none; }
 .celltoast { position: fixed; left: 50%; bottom: 24px; z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 13px; opacity: 0; transform: translateX(-50%); transition: opacity .15s; pointer-events: none; }
 .celltoast.show { opacity: 1; } .celltoast.bad { background: var(--bad); }
+
+/* sign-in pages (login.php, portal.php) */
+.lg { min-height: 100%; display: grid; place-items: center; padding: 16px; }
+.lg .card { width: 100%; max-width: 380px; padding: 28px; }
+.lg .brand { justify-content: center; margin-bottom: 18px; }
+.lg .brandtext { display: block !important; }
+.lg h1 { font-size: 18px; margin: 0 0 14px; text-align: center; } .lg h1 + p { margin: -8px 0 14px; text-align: center; }
+.lg summary { margin-top: 16px; color: var(--muted); font-size: 13px; cursor: pointer; } .lg details form { margin-top: 12px; }
+.lg form { display: grid; gap: 12px; }
+.lg label { display: grid; gap: 4px; font-weight: 500; font-size: 13px; }
+.lg input:not([type=checkbox]) { width: 100%; padding: 8px 11px; }
+.lg .show { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); }
+@media (max-width: 860px) { .lg input { font-size: 16px; } }
+.lg .btn { justify-content: center; width: 100%; padding: 9px; }

@@ -31,13 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'approve' || $action === 'reject') {
         decide_request(leave_key_from_post(), $action === 'approve');
         flash($action === 'approve' ? 'Pengajuan disetujui.' : 'Pengajuan ditolak.');
-    } elseif ($action === 'ot_approve' || $action === 'ot_reject') {
-        $row = q('SELECT o.*, p.pegawai_nama FROM web_overtime o JOIN pegawai p ON p.pegawai_id = o.pegawai_id WHERE o.id = ? AND o.status = ?', [(int)post('id'), CLAIM_PENDING])->fetch();
-        if ($row) {
-            q('UPDATE web_overtime SET status = ?, decided_by = ? WHERE id = ?', [$action === 'ot_approve' ? CLAIM_APPROVED : CLAIM_REJECTED, actor(), $row['id']]);
-            audit($action, "{$row['pegawai_nama']} {$row['tgl']} " . fmt_minutes($row['minutes']));
-            flash($action === 'ot_approve' ? 'Lembur disetujui.' : 'Lembur ditolak.');
-        }
     } elseif ($action === 'set_shift') {
         $ids = isset($_POST['emp']) ? (array)$_POST['emp'] : [];
         $shift = post('shift');
@@ -150,6 +143,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($other) flash("Akun WAU ERP $login sudah dipakai $other.", 'err');
             else { q('REPLACE INTO web_emp_erp (pegawai_id, erp_login) VALUES (?, ?)', [$emp['pegawai_id'], $login]); audit('portal_erp_login', $emp['pegawai_nama'] . ' = ' . $login); flash("{$emp['pegawai_nama']} masuk Portal Pegawai dengan akun WAU ERP $login."); }
         }
+    } elseif ($action === 'erp_logins' && $me['role'] === 'admin') {   // Akses Portal: all of them at once
+        $names = array_column(employees(true), 'pegawai_nama', 'pegawai_id');
+        $posted = array_map(function ($v) { return is_string($v) ? trim(mb_substr($v, 0, 40)) : ''; }, array_intersect_key(isset($_POST['erp']) ? (array)$_POST['erp'] : [], $names));
+        list($changed, $twice) = erp_links_plan($posted, q('SELECT pegawai_id, erp_login FROM web_emp_erp')->fetchAll(PDO::FETCH_KEY_PAIR));
+        if ($twice !== null) flash("User WAU ERP $twice dipakai dua orang. Belum ada yang disimpan.", 'err');
+        elseif ($changed) {
+            db()->beginTransaction();
+            try {
+                foreach ($changed as $id => $login) q('DELETE FROM web_emp_erp WHERE pegawai_id = ?', [$id]);   // all first: two people may have swapped names
+                foreach ($changed as $id => $login) if ($login !== '') q('INSERT INTO web_emp_erp (pegawai_id, erp_login) VALUES (?, ?)', [$id, $login]);
+                db()->commit();
+            } catch (Exception $e) { db()->rollBack(); throw $e; }
+            foreach ($changed as $id => $login) audit('portal_erp_login', $names[$id] . ' = ' . ($login === '' ? '(dilepas)' : $login));
+            flash(count($changed) . ' akun WAU ERP disimpan.');
+        } else flash('Tidak ada yang berubah.');
     } elseif ($action === 'code' && $me['role'] === 'admin') {
         $emp = employee(post('pegawai_id'));
         if ($emp) {
@@ -172,10 +180,10 @@ $statusNames = ['1' => 'Aktif', '0' => 'Non aktif', '2' => 'Berhenti'];
 
 function people($where = 'p.pegawai_status = 1', $params = [])
 {
-    return q("SELECT p.*, p1.pembagian1_nama jab, p2.pembagian2_nama dep, p3.pembagian3_nama kan, w.pegawai_id portal, w.last_login
+    return q("SELECT p.*, p1.pembagian1_nama jab, p2.pembagian2_nama dep, p3.pembagian3_nama kan, w.pegawai_id portal, w.last_login, x.erp_login
               FROM pegawai p LEFT JOIN pembagian1 p1 ON p1.pembagian1_id = p.pembagian1_id
               LEFT JOIN pembagian2 p2 ON p2.pembagian2_id = p.pembagian2_id LEFT JOIN pembagian3 p3 ON p3.pembagian3_id = p.pembagian3_id
-              LEFT JOIN web_emp w ON w.pegawai_id = p.pegawai_id WHERE $where ORDER BY p.pegawai_nama", $params)->fetchAll();
+              LEFT JOIN web_emp w ON w.pegawai_id = p.pegawai_id LEFT JOIN web_emp_erp x ON x.pegawai_id = p.pegawai_id WHERE $where ORDER BY p.pegawai_nama", $params)->fetchAll();
 }
 
 function who($p, $link = true)
@@ -298,16 +306,14 @@ if ($m === 'home'):
         <?php else: ?><div style="font-size:26px;font-weight:600;color:<?= $gst['state'] === 'late' ? 'var(--bad)' : 'var(--muted)' ?>"><?= $gst['state'] === 'late' ? 'Belum buka' : 'Belum ada scan' ?></div>
           <div class="muted">Belum ada scan pembuka gudang (Kabag atau penggantinya) di mesin Margo<?= $gst['state'] === 'late' ? ' (lewat ' . h($expectOpen) . ')' : '' ?>.</div><?php endif; ?>
       </div><div class="wfoot"><a href="hr.php?m=report&tab=gudang">Lihat jam gudang ›</a></div></div>
-      <?php $otPend = (int)q('SELECT COUNT(*) FROM web_overtime WHERE status = ?', [CLAIM_PENDING])->fetchColumn();
-            $rbPend = (int)q('SELECT COUNT(*) FROM web_reimburse WHERE status = ?', [CLAIM_PENDING])->fetchColumn(); ?>
+      <?php $rbPend = (int)q('SELECT COUNT(*) FROM web_reimburse WHERE status = ?', [CLAIM_PENDING])->fetchColumn(); ?>
       <div class="card widget"><div class="wbody"><h2>Menunggu persetujuan</h2>
-        <div style="font-size:32px;font-weight:600"><?= count($pending) + $otPend + $rbPend ?></div>
+        <div style="font-size:32px;font-weight:600"><?= count($pending) + $rbPend ?></div>
         <div class="kv"><div><i class="dot" style="background:var(--off)"></i><a href="hr.php?m=timeoff">Cuti / izin</a><span class="n"><?= count($pending) ?></span><span class="p"></span></div>
-          <div><i class="dot" style="background:var(--warn)"></i><a href="hr.php?m=overtime">Lembur</a><span class="n"><?= $otPend ?></span><span class="p"></span></div>
           <div><i class="dot" style="background:var(--primary)"></i><a href="payroll.php?p=reimburse">Reimbursement</a><span class="n"><?= $rbPend ?></span><span class="p"></span></div></div></div>
         <div class="wfoot"><a href="hr.php?m=timeoff">Tinjau ›</a></div></div>
     </div>
-    <?php $anns = current_announcements($today, 5); $taskCount = count($pending) + $otPend + $rbPend + count($profileReqs); ?>
+    <?php $anns = current_announcements($today, 5); $taskCount = count($pending) + $rbPend + count($profileReqs); ?>
     <div class="card tabcard">
       <div class="tabs" id="hometabs">
         <a href="#" data-tab="ann" class="on">Pengumuman <span class="count"><?= count($anns) ?></span></a>
@@ -325,7 +331,7 @@ if ($m === 'home'):
         <?php if (!$alerts): ?><div class="muted">Tidak ada kontrak, masa percobaan atau dokumen yang berakhir dalam 30 hari.</div><?php endif; ?></div>
         <div class="side-link"><a href="hr.php?m=employees&ks=kontrak">Karyawan kontrak ›</a></div></div>
       <div class="tabpane" data-pane="tasks" hidden><div class="list">
-        <?php foreach ([['Persetujuan cuti / izin', count($pending), 'hr.php?m=timeoff'], ['Persetujuan lembur', $otPend, 'hr.php?m=overtime'], ['Persetujuan reimbursement', $rbPend, 'payroll.php?p=reimburse']] as $t): ?>
+        <?php foreach ([['Persetujuan cuti / izin', count($pending), 'hr.php?m=timeoff'], ['Persetujuan reimbursement', $rbPend, 'payroll.php?p=reimburse']] as $t): ?>
           <div class="li"><div class="meta"><a href="<?= $t[2] ?>"><b><?= h($t[0]) ?></b></a></div><span class="pill <?= $t[1] ? 'warn' : 'grey' ?>"><?= (int)$t[1] ?></span></div><?php endforeach; ?>
         <?php foreach ($profileReqs as $r): ?><div class="li"><span class="avatar"><?= h(initials($r['pegawai_nama'])) ?></span><div class="meta"><a href="hr.php?m=employee&id=<?= (int)$r['pegawai_id'] ?>&tab=personal"><b>Perubahan data pribadi: <?= h($r['pegawai_nama']) ?></b></a><small><?= h(date('d-m-Y H:i', strtotime($r['created_at']))) ?></small></div></div><?php endforeach; ?></div></div>
     </div>
@@ -437,12 +443,34 @@ elseif ($m === 'employees'):
         <td><?= $p['tgl_mulai_kerja'] ? date('d-m-Y', strtotime($p['tgl_mulai_kerja'])) : '' ?></td>
         <td><?= employment_pill(isset($emps[$p['pegawai_id']]) ? $emps[$p['pegawai_id']] : null) ?></td>
         <td><span class="pill <?= ['1' => 'ok', '0' => 'grey', '2' => 'bad'][$p['pegawai_status']] ?? 'grey' ?>"><?= h($statusNames[$p['pegawai_status']] ?? $p['pegawai_status']) ?></span></td>
-        <td class="muted"><?= $p['portal'] ? ($p['last_login'] ? 'aktif' : 'belum login') : '—' ?></td>
+        <td class="muted"><?= $p['erp_login'] ? 'akun WAU ERP' : ($p['portal'] ? ($p['last_login'] ? 'aktif' : 'belum login') : '—') ?></td>
         <td class="actions"><a class="btn small" href="hr.php?m=employee&id=<?= (int)$p['pegawai_id'] ?>">Lihat</a></td></tr>
     <?php endforeach; ?>
     </tbody></table></div>
     <?php if (!$list): ?><div class="empty"><strong>Tidak ada karyawan</strong>Ubah pencarian atau status.</div><?php endif; ?>
     <div class="pager"><span><?= count($list) ?> karyawan</span></div></div>
+<?php
+// ======================================================================= Akses Portal Pegawai
+elseif ($m === 'portalaccess'):
+    if ($me['role'] !== 'admin') { flash('Hanya admin yang bisa mengatur akses portal.', 'err'); redirect('hr.php'); }
+    $list = people();
+    $erpSeen = q("SELECT detail, MAX(created_at) FROM web_log WHERE action = 'portal_login' GROUP BY detail")->fetchAll(PDO::FETCH_KEY_PAIR);   // detail as portal.php writes it
+    $ready = count(array_filter($list, function ($p) { return $p['erp_login'] || $p['portal']; }));
+    $url = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/portal.php';
+    hris_header('Akses Portal Pegawai', 'employee', 'portalaccess', 'Karyawan', '<button class="btn primary" form="erplogins">Simpan</button>'); ?>
+  <div class="notice"><div><b><?= $ready ?> dari <?= count($list) ?> karyawan sudah bisa masuk ke Portal Pegawai</b>
+    Alamat portal: <a href="portal.php"><?= h($url) ?></a>. Yang punya akun WAU ERP: isi user-nya, lalu mereka masuk dengan password WAU ERP. Yang tidak punya: buat kode, lalu mereka masuk dengan PIN dan kode itu.</div></div>
+  <form method="post" id="erplogins"><?= $csrf ?><input type="hidden" name="action" value="erp_logins"><input type="hidden" name="back" value="<?= $back ?>"></form>
+  <form method="post" id="kode"><?= $csrf ?><input type="hidden" name="action" value="code"><input type="hidden" name="back" value="<?= $back ?>"></form>
+  <div class="tablecard"><div class="tablescroll"><table>
+    <thead><tr><th>Nama karyawan</th><th>Jabatan</th><th>Departemen</th><th>User WAU ERP</th><th>PIN + kode</th><th>Terakhir masuk</th></tr></thead><tbody>
+    <?php foreach ($list as $p): $seen = max((string)$p['last_login'], $erpSeen[$p['pegawai_nama'] . ' (WAU ERP ' . $p['erp_login'] . ')'] ?? ''); ?>
+      <tr><td><?= who($p) ?></td><td><?= h($p['jab']) ?></td><td><?= h($p['dep']) ?></td>
+        <td><input type="text" form="erplogins" name="erp[<?= (int)$p['pegawai_id'] ?>]" value="<?= h($p['erp_login']) ?>" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="User WAU ERP <?= h($p['pegawai_nama']) ?>" style="width:160px"></td>
+        <td><?= $p['portal'] ? '<span class="pill ok">Kode aktif</span> ' : '' ?><button class="btn small" form="kode" name="pegawai_id" value="<?= (int)$p['pegawai_id'] ?>"<?= $p['portal'] ? ' onclick="return confirm(\'Buat kode baru? Kode lama tidak berlaku lagi.\')"' : '' ?>><?= $p['portal'] ? 'Kode baru' : 'Buat kode' ?></button></td>
+        <td class="muted"><?= $seen !== '' ? h(date('d-m-Y H:i', strtotime($seen))) : 'belum pernah' ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div></div>
 <?php
 // ======================================================================= Profil karyawan
 elseif ($m === 'employee'):
@@ -751,40 +779,6 @@ elseif ($m === 'swaps'):
     <input type="date" name="tgl" required value="<?= date('Y-m-d') ?>">
     <?php foreach (['a', 'b'] as $k): ?><select name="<?= $k ?>" required><option value="">Karyawan…</option><?php foreach (employees(true) as $e): ?><option value="<?= (int)$e['pegawai_id'] ?>"><?= h($e['pegawai_nama']) ?></option><?php endforeach; ?></select><?php endforeach; ?>
     <input type="text" name="alasan" placeholder="Alasan" style="width:200px"><button class="btn">Tambah tukar shift</button></form>
-<?php
-// ======================================================================= Lembur (pengajuan)
-elseif ($m === 'overtime'):
-    $state = get('s', CLAIM_PENDING);
-    $cnt = q('SELECT status, COUNT(*) FROM web_overtime GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
-    $rows = q('SELECT o.*, p.pegawai_nama, p.pegawai_pin FROM web_overtime o JOIN pegawai p ON p.pegawai_id = o.pegawai_id WHERE o.status = ? ORDER BY o.tgl DESC, o.id DESC LIMIT 500', [$state])->fetchAll();
-    // overtime the machine actually recorded that day, to compare with the request
-    $actual = [];
-    if ($rows) {
-        $dates = array_column($rows, 'tgl');
-        foreach (daily_attendance(min($dates), max($dates)) as $r) $actual[$r['pegawai_id']][$r['date']] = $r;
-    }
-    $otRule = payroll_settings()['ot_requires_approval'];
-    hris_header('Lembur', 'time', 'overtime', 'Manajemen Waktu'); ?>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <?php foreach ([CLAIM_PENDING => 'Menunggu persetujuan', CLAIM_APPROVED => 'Disetujui', CLAIM_REJECTED => 'Ditolak'] as $k => $label): ?>
-      <a class="counter<?= $state === $k ? ' on' : '' ?>" href="hr.php?m=overtime&s=<?= $k ?>"><b><?= (int)(isset($cnt[$k]) ? $cnt[$k] : 0) ?></b><span><?= $label ?></span></a>
-    <?php endforeach; ?>
-  </div>
-  <div class="notice"><div><b><?= $otRule ? 'Gaji hanya membayar lembur yang disetujui' : 'Gaji membayar lembur dari scan' ?></b>
-    <?= $otRule ? 'Lembur dibayar sesuai scan, paling banyak sebanyak jam yang disetujui.' : 'Pengajuan di sini hanya catatan; ubah di Penggajian → Pengaturan gaji ("Lembur harus diajukan").' ?></div></div>
-  <div class="tablecard"><div class="tablescroll"><table>
-    <thead><tr><th>Nama karyawan</th><th>Tanggal</th><th>Diajukan</th><th>Durasi</th><th>Tercatat di mesin</th><th>Alasan</th><th>Status</th><th class="actions">Aksi</th></tr></thead><tbody>
-    <?php foreach ($rows as $r): $a = isset($actual[$r['pegawai_id']][$r['tgl']]) ? $actual[$r['pegawai_id']][$r['tgl']] : null; ?>
-      <tr><td><?= who($r) ?></td><td><?= h(fmt_date($r['tgl'])) ?></td><td><?= h(substr($r['jam_mulai'], 0, 5)) ?> – <?= h(substr($r['jam_selesai'], 0, 5)) ?></td>
-        <td><?= fmt_minutes($r['minutes']) ?></td>
-        <td class="muted"><?= $a ? h(trim(($a['first'] ?: '--:--') . ' – ' . ($a['last'] ?: '--:--'))) . ($a['ot'] ? ' · lembur ' . fmt_minutes($a['ot']) : '') : '—' ?></td>
-        <td><?= h($r['alasan']) ?></td><td><?= claim_badge($r['status']) ?></td>
-        <td class="actions"><?php if ($r['status'] === CLAIM_PENDING): echo supervisor_badge('overtime', $r['id'], $r['pegawai_id']) . ' '; foreach (['ot_approve' => ['primary', 'Setujui'], 'ot_reject' => ['outline', 'Tolak']] as $act => $b): ?>
-          <form method="post" class="inline"><?= $csrf ?><input type="hidden" name="action" value="<?= $act ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="back" value="<?= $back ?>">
-            <button class="btn small <?= $b[0] ?>"><?= $b[1] ?></button></form>
-        <?php endforeach; endif; ?></td></tr>
-    <?php endforeach; ?>
-    </tbody></table></div><?php if (!$rows): ?><div class="empty"><strong>Tidak ada pengajuan lembur</strong>Karyawan mengajukan lembur di Portal Pegawai.</div><?php endif; ?></div>
 <?php
 // ======================================================================= Saldo cuti
 elseif ($m === 'balance'):
