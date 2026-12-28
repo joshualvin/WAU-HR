@@ -538,7 +538,8 @@ td.miss { background: var(--bad-soft); }
 .content table.rep td.absen { background: #f2aca3 !important; }   /* a working day without any scan or leave */
 table.rep td.miss, table.rep td.absen { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 [data-edit] { cursor: cell; min-width: 38px; }
-[data-edit]:hover, [data-edit]:focus { box-shadow: inset 0 0 0 2px var(--primary); outline: none; }
+[data-edit]:is(:hover, :focus, :focus-within) { box-shadow: inset 0 0 0 2px var(--primary) !important; outline: none; }   /* over the day's left line, on In cells too */
+.content table.rep td[data-edit]:focus-within:not(:focus) { background: var(--bg) !important; }   /* the cell being typed in is white, as in Excel */
 .fs td.filled, td.filled { background: var(--ok-soft); }
 [data-edit] input.cell { width: 100%; min-width: 34px; padding: 0 !important; border: 0; border-radius: 0; background: transparent; font: inherit; outline: none; }
 #scan-kurang [data-edit]:not(.filled) { background: var(--bad-soft); }
