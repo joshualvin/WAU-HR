@@ -83,7 +83,7 @@ settings_header('Sinkron FTM', 'ftm.php');
         <td><select name="map[<?= h($e['pin']) ?>]"><option value="0">— tidak disalin —</option><?php foreach ($people as $id => $n): ?><option value="<?= (int)$id ?>"<?= (int)$id === $sel ? ' selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select></td>
         <td><input type="date" name="since[<?= h($e['pin']) ?>]" value="<?= h($vf ?: '') ?>">
           <?php if ($re && $re !== $vf): ?><br><small class="muted">PIN kosong lama sebelum <a href="#" onclick="this.closest('td').querySelector('input').value='<?= h($re) ?>';return false"><?= h(date('d-m-Y', strtotime($re))) ?></a> — mungkin dipakai orang lain sebelumnya</small><?php endif; ?></td>
-        <td class="muted"><?= $saved ? (isset($taken[$saved]) && $taken[$saved] > 1 ? '<b style="color:#c00">dipakai ' . $taken[$saved] . ' PIN</b>' : 'tersimpan') : ($sug ? '<b>saran</b>, periksa lalu simpan' : '') ?></td></tr>
+        <td class="muted"><?= $saved ? (isset($taken[$saved]) && $taken[$saved] > 1 ? '<b style="color:var(--bad)">dipakai ' . $taken[$saved] . ' PIN</b>' : 'tersimpan') : ($sug ? '<b>saran</b>, periksa lalu simpan' : '') ?></td></tr>
     <?php endforeach; ?>
   </table>
   <p style="margin-top:8px"><button class="btn primary">Simpan pasangan</button> <span class="muted">Saran dari kemiripan nama depan; pastikan benar sebelum menyimpan. Scan FTM hanya berisi PIN, tanpa nama: bila sebuah PIN pernah dipakai orang lain, isi "Berlaku sejak" dengan tanggal pegawai ini mulai memakainya (klik tanggal saran bila PIN pernah lama kosong), lalu sinkron ulang. Pegawai yang absen di mesin Fingerspot dan di FTM mendapat scan dari keduanya.</span></p>

@@ -1,19 +1,21 @@
 /* Portal Pegawai: light, card-based HRIS look; works on phones. */
 :root { --bg: #f6f6f4; --card: #fff; --text: #121314; --muted: #62656a; --line: #e4e4e1; --accent: #a34f1c; --accent-2: #f7e9df;   /* WAU ERP's brand colours, as in kit.css */
-  --ok: #2a6e47; --ok-bg: #e3f1e8; --warn: #9a5b12; --warn-bg: #f8ebd8; --err: #b42318; --err-bg: #fbe4e1; --info: #a34f1c; --info-bg: #f7e9df; --off: #f0f0ed; }
+  --ok: #2a6e47; --ok-bg: #e3f1e8; --warn: #9a5b12; --warn-bg: #f8ebd8; --err: #b42318; --err-bg: #fbe4e1; --info: #a34f1c; --info-bg: #f7e9df; --off: #f0f0ed; --field: #e4e4e1; }
+@media screen { :root[data-theme="dark"] { --bg: #0d0e0f; --card: #17181a; --text: #ededeb; --muted: #9a9da2; --line: #2a2b2e; --accent: #e07f45; --accent-2: #2e2019;   /* dark: assets/theme.js, as in kit.css */
+  --ok: #5fbf8a; --ok-bg: #16271d; --warn: #e3a24a; --warn-bg: #2c2213; --err: #f07a6e; --err-bg: #331a17; --info: #e07f45; --info-bg: #2e2019; --off: #2a2b2e; --field: #717274; color-scheme: dark; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
 h1 { font-size: 20px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8px; }
 .muted { color: var(--muted); font-size: 13px; }
 
-.p-top { display: flex; align-items: center; gap: 18px; padding: 0 20px; height: 56px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.p-top { display: flex; align-items: center; gap: 18px; padding: 0 20px; height: 56px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
 .p-brand { font-weight: 800; color: var(--accent); }
 .p-top nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
 .p-top nav a { padding: 8px 12px; border-radius: 10px; color: var(--muted); white-space: nowrap; }
 .p-top nav a.on { background: var(--accent-2); color: var(--accent); font-weight: 600; }
 .p-me { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-.p-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; }
+.p-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--card); font-weight: 700; font-size: 12px; }
 .p-avatar.big { width: 64px; height: 64px; font-size: 22px; }
 
 .p-wrap { max-width: 880px; margin: 0 auto; padding: 18px 16px 48px; }
@@ -37,16 +39,16 @@ h1 { font-size: 20px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8p
 .p-time { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .p-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
-.p-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); font: inherit; cursor: pointer; }
+.p-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
 .p-btn:hover { border-color: var(--accent); text-decoration: none; }
-.p-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.p-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
 .p-btn.small { height: 28px; padding: 0 10px; font-size: 12px; }
 
 .p-form { display: flex; flex-direction: column; gap: 10px; }
 .p-form.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .p-form .wide { grid-column: 1 / -1; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-input, select { font: inherit; color: var(--text); height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+input, select { font: inherit; color: var(--text); height: 38px; padding: 0 10px; border: 1px solid var(--field); border-radius: 10px; background: var(--card); }
 input:focus, select:focus { outline: 2px solid var(--accent-2); border-color: var(--accent); }
 .p-filter { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
 
@@ -79,3 +81,5 @@ body.loading::before { content: ""; position: fixed; left: 0; top: 0; z-index: 1
 
 .p-form > .p-btn { justify-content: center; }
 @media (max-width: 640px) { input, select, textarea { font-size: 16px; } }   /* below 16px an iPhone zooms in on every field */
+.theme { position: relative; display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 10px; color: var(--muted); flex: none; }
+.theme select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; } .theme:focus-within { outline: 2px solid var(--accent); }

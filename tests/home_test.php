@@ -32,8 +32,8 @@ check('gender', home_gender($people), ['Laki-laki' => 3, 'Perempuan' => 1]);
 
 check('pct', [home_pct(1, 3), home_pct(0, 0), home_pct(17, 17)], ['33.3', '0.0', '100.0']);
 check('conic empty', home_conic(['a' => 0]), 'conic-gradient(var(--line) 0 100%)');
-check('conic arcs', home_conic(['Laki-laki' => 3, 'Perempuan' => 1]), 'conic-gradient(#C2622D 0% 75%, #2F4A41 75% 100%)');
-check('conic skips zero but keeps colour slot', home_conic(['a' => 0, 'b' => 2]), 'conic-gradient(#2F4A41 0% 100%)');
+check('conic arcs', home_conic(['Laki-laki' => 3, 'Perempuan' => 1]), 'conic-gradient(var(--c1) 0% 75%, var(--c2) 75% 100%)');
+check('conic skips zero but keeps colour slot', home_conic(['a' => 0, 'b' => 2]), 'conic-gradient(var(--c2) 0% 100%)');
 
 check('off today', home_off_range('', $today), [$today, $today, 'Hari ini']);
 check('off tomorrow', home_off_range('tomorrow', $today), ['2026-11-05', '2026-11-05', 'Besok']);

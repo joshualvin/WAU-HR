@@ -757,14 +757,14 @@ function portal_header($title, $tabs, $active = '', $emp = null)
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?> · Portal Pegawai</title>
 <link rel="stylesheet" href="assets/portal.css?v=<?= (int)@filemtime(__DIR__ . '/assets/portal.css') ?>">
-<link rel="icon" type="image/png" href="assets/logo.png">
+<?= theme_script() ?><link rel="icon" type="image/png" href="assets/logo.png">
 </head>
 <body>
 <?php if ($tabs): ?>
 <header class="p-top">
   <div class="p-brand"><img src="assets/logo.png" alt="" width="24" height="24" style="vertical-align:middle;margin-right:8px">Portal Pegawai</div>
   <nav><?php foreach ($tabs as $k => $label): ?><a href="portal.php?p=<?= $k ?>" class="<?= $k === $active ? 'on' : '' ?>"><?= h($label) ?></a><?php endforeach; ?></nav>
-  <div class="p-me"><span class="p-avatar"><?= h(initials($emp['pegawai_nama'])) ?></span><a href="portal.php?p=logout">Keluar</a></div>
+  <div class="p-me"><?= theme_switch() ?><span class="p-avatar"><?= h(initials($emp['pegawai_nama'])) ?></span><a href="portal.php?p=logout">Keluar</a></div>
 </header>
 <?php endif; ?>
 <main class="p-wrap">

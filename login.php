@@ -35,7 +35,7 @@ $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
 <title>Masuk · HR</title>
 <link rel="stylesheet" href="assets/hris.css?v=<?= (int)@filemtime(__DIR__ . '/assets/hris.css') ?>">
 <link rel="stylesheet" href="assets/kit.css?v=<?= (int)@filemtime(__DIR__ . '/assets/kit.css') ?>">
-<link rel="icon" type="image/png" href="assets/logo.png">
+<?= theme_script() ?><link rel="icon" type="image/png" href="assets/logo.png">
 <style>
 .lg { min-height: 100%; display: grid; place-items: center; padding: 16px; }
 .lg .card { width: 100%; max-width: 380px; padding: 28px; }

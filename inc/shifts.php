@@ -71,12 +71,12 @@ function shift_cell($pegawaiId, $date)
     $change = shift_change_for($pegawaiId, $date);
     if ($jk) {
         $label = $jk['jk_kode'] ?: $jk['jk_name'];
-        $palette = ['#e9ecfc', '#e2f4ea', '#fdf0dd', '#eee9fb', '#e6f4f7', '#fde8e6'];
+        $palette = ['var(--primary-soft)', 'var(--ok-soft)', 'var(--warn-soft)', 'var(--off-soft)', 'var(--info-soft)', 'var(--bad-soft)'];
         $bg = $palette[((int)$jk['jk_id'] - 1) % count($palette)];
         $title = $jk['jk_name'] . ' ' . min_to_hm($jk['start']) . '–' . min_to_hm($jk['end']);
     } else {
         $label = 'Libur';
-        $bg = '#f1f2f4';
+        $bg = 'var(--canvas)';
         $title = 'Libur';
     }
     if ($change) $title .= isset($change['swap']) ? ' (tukar jam)' : ' (diubah' . ($change['note'] !== '' ? ': ' . $change['note'] : '') . ')';

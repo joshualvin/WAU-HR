@@ -698,7 +698,7 @@ elseif ($m === 'shifts'):
       <?php foreach ($dates as $d): $hol = isset($holidays[$d]); ?><th style="text-align:center;<?= date('N', strtotime($d)) == 7 || $hol ? 'color:var(--bad)' : '' ?>" title="<?= $hol ? h($holidays[$d]) : '' ?>"><?= substr(fmt_date($d), 0, 3) ?><br><?= date('d', strtotime($d)) ?></th><?php endforeach; ?></tr></thead><tbody>
     <?php foreach ($people as $p): ?>
       <tr><td><input type="checkbox" class="empcb" form="shiftform" name="emp[]" value="<?= (int)$p['pegawai_id'] ?>"></td><td style="white-space:nowrap"><b><?= h($p['pegawai_nama']) ?></b></td>
-        <?php foreach ($dates as $d): $c = shift_cell($p['pegawai_id'], $d); if (isset($holidays[$d])) { $c['label'] = 'Libur'; $c['bg'] = '#fde8e6'; $c['title'] = $holidays[$d]; } ?>
+        <?php foreach ($dates as $d): $c = shift_cell($p['pegawai_id'], $d); if (isset($holidays[$d])) { $c['label'] = 'Libur'; $c['bg'] = 'var(--bad-soft)'; $c['title'] = $holidays[$d]; } ?>
           <td style="text-align:center;padding:4px;background:<?= $c['bg'] ?>;cursor:pointer;<?= $c['changed'] ? 'text-decoration:underline;font-weight:600' : '' ?>" title="<?= h($c['title']) ?>"
               onclick="pickShift(<?= (int)$p['pegawai_id'] ?>,'<?= $d ?>')"><?= h($c['label']) ?><?= $c['swap'] ? ' ⇄' : '' ?></td>
         <?php endforeach; ?></tr>

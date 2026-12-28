@@ -92,7 +92,7 @@ function hris_header($title, $module, $sub = '', $crumb = '', $actions = '')
 <title><?= h($title) ?> · HR</title>
 <link rel="stylesheet" href="assets/hris.css?v=<?= (int)@filemtime(__DIR__ . '/../assets/hris.css') ?>">
 <link rel="stylesheet" href="assets/kit.css?v=<?= (int)@filemtime(__DIR__ . '/../assets/kit.css') ?>">
-<link rel="icon" type="image/png" href="assets/logo.png">
+<?= theme_script() ?><link rel="icon" type="image/png" href="assets/logo.png">
 </head>
 <body>
 <header class="top">
@@ -106,6 +106,7 @@ function hris_header($title, $module, $sub = '', $crumb = '', $actions = '')
   <a class="btn small" href="dashboard.php" title="Dashboard absensi"><?= hris_icon('finger') ?> Absensi</a>
   <div class="quickadd"><button type="button" class="iconbtn" aria-label="Tambah" aria-haspopup="true"><?= hris_icon('plus') ?></button>
     <div class="dropmenu" role="menu"><a href="employee_edit.php">Tambah karyawan</a><a href="quick.php">Input Cepat (tidak scan / dinas)</a><a href="scans.php?add=1#add">Tambah scan manual</a><a href="letters.php?p=make">Buat surat</a><a href="company.php">Pengumuman baru</a></div></div>
+  <?= theme_switch() ?>
   <?php $pending = hris_pending_count(); ?>
   <a class="iconbtn bell" href="hr.php?m=home#tugas" title="<?= $pending ? $pending . ' menunggu persetujuan' : 'Tidak ada yang menunggu' ?>" aria-label="Menunggu persetujuan"><?= hris_icon('bell') ?><?php if ($pending): ?><span class="badge"><?= $pending > 99 ? '99+' : $pending ?></span><?php endif; ?></a>
   <span class="userchip"><span class="avatar"><?= h(initials($u['full_name'] ?: $u['username'])) ?></span>

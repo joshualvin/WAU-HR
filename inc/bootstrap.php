@@ -99,6 +99,18 @@ function csv_row($out, $row)
     fputcsv($out, array_map(function ($c) { return is_string($c) && preg_match('/^[=@\t\r]|^[+-](?![\d\s.,:%()-]*$)/', $c) ? "'" . $c : $c; }, $row));
 }
 
+function theme_script()
+{
+    return '<script src="assets/theme.js?v=' . (int)@filemtime(__DIR__ . '/../assets/theme.js') . '"></script>' . "\n";
+}
+
+/** The Terang / Gelap button of a top bar: the device's own select lies over the icon (assets/theme.js keeps the choice). */
+function theme_switch()
+{
+    return '<span class="iconbtn theme" title="Tema"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>'
+        . '<select id="tema" aria-label="Tema" autocomplete="off"><option value="">Ikuti perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select></span>';
+}
+
 function h($s)
 {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
