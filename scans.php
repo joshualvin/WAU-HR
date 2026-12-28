@@ -14,9 +14,43 @@ if (get('sched') !== '') {
     exit;
 }
 
+/** Remove a scan that was typed in by hand, together with its izin row. */
+function remove_manual_scan($pegawaiId, $pin, $sn, $scan)
+{
+    $leave = q('SELECT pegawai_id, izin_tgl, izin_jenis_id, izin_status, izin_urutan FROM izin
+                WHERE pegawai_id = ? AND izin_tgl = ? AND izin_jenis_id = ? AND izin_noscan_time = ?',
+        [$pegawaiId, substr($scan, 0, 10), (int)$sn, substr($scan, 11)])->fetchAll(PDO::FETCH_NUM);
+    foreach ($leave as $key) delete_leave($key);
+    q('DELETE FROM att_log WHERE sn = ? AND pin = ? AND scan_date = ?', [$sn, $pin, $scan]);
+    audit('manual_scan_delete', $pin . ' ' . $scan);
+}
+
+/** Why a time typed in Kartu Shift would not show up as that day's In (100) or Out (101), or null when it will. */
+function cell_time_error($pegawaiId, $date, $jenis, $time)
+{
+    if (!valid_date($date) || !valid_time($time) || !in_array($jenis, [100, 101], true)) return 'Isi jam dengan format JJ:MM.';
+    $m = hm_to_min($time);
+    list($jk) = work_hours_for($pegawaiId, $date);
+    if ($jk && !days_off($date, $date)) {
+        list($a, $b) = $jenis === 100 ? [$jk['in_open'], $jk['in_close']] : [$jk['out_open'], $jk['out_close']];
+        return $m >= $a && $m <= $b ? null : 'Jam ' . ($jenis === 100 ? 'masuk' : 'pulang') . ' untuk ' . $jk['jk_name'] . ' harus antara ' . min_to_hm(max(0, $a)) . ' dan ' . min_to_hm($b) . '.';
+    }
+    $r = daily_attendance($date, $date, $pegawaiId)[0] ?? null;   // a day off: the first scan is In, the last one Out
+    return $jenis === 101 && $r && $r['first'] && $time <= $r['first'] ? 'Jam pulang harus setelah jam masuk ' . $r['first'] . '.' : null;
+}
+
 $addError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_csrf();
+    if (post('action') === 'cell') {   // one In / Out typed in Kartu Shift; 'old' = the time typed there before, now changed or cleared
+        header('Content-Type: application/json');
+        list($pid, $d, $jenis, $t, $old) = [(int)post('pegawai_id'), post('date'), (int)post('jenis'), post('time'), post('old')];
+        $err = $t === '' && $old !== '' && valid_date($d) && in_array($jenis, [100, 101], true) ? null : cell_time_error($pid, $d, $jenis, $t);
+        if (!$err && $t !== '') $err = add_manual_scan($pid, $d, $t, $jenis, scan_types()[$jenis][1], '', true);
+        if (!$err && valid_time($old)) remove_manual_scan($pid, employee($pid)['pegawai_pin'], $jenis, "$d $old:00");
+        $r = $err ? null : (daily_attendance($d, $d, $pid)[0] ?? null);
+        exit(json_encode(['error' => $err, 'in' => $r['first'] ?? null, 'out' => $r['last'] ?? null]));
+    }
     if (post('action') === 'add') {
         $jenis = (int)post('jenis');
         $kat = post('kat_izin_id') !== '' ? (int)post('kat_izin_id') : (is_scan_type($jenis) ? scan_types()[$jenis][1] : 0);
@@ -30,12 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $scan = post('scan_date');
         $emp = q('SELECT pegawai_id FROM pegawai WHERE pegawai_pin = ?', [post('pin')])->fetchColumn();
         if (is_scan_type($sn) && $emp) {
-            $leave = q('SELECT pegawai_id, izin_tgl, izin_jenis_id, izin_status, izin_urutan FROM izin
-                        WHERE pegawai_id = ? AND izin_tgl = ? AND izin_jenis_id = ? AND izin_noscan_time = ?',
-                [$emp, substr($scan, 0, 10), (int)$sn, substr($scan, 11)])->fetchAll(PDO::FETCH_NUM);
-            foreach ($leave as $key) delete_leave($key);
-            q('DELETE FROM att_log WHERE sn = ? AND pin = ? AND scan_date = ?', [$sn, post('pin'), $scan]);
-            audit('manual_scan_delete', post('pin') . ' ' . $scan);
+            remove_manual_scan($emp, post('pin'), $sn, $scan);
             flash('Scan manual dihapus.');
         } else {
             flash('Hanya scan manual yang bisa dihapus. Scan dari mesin tidak diubah.', 'err');

@@ -455,6 +455,10 @@ body.railmini .rail .cid { display: none; }
 .fs td.num, .fs th.num { text-align: right; }
 .fs tr.hgroup th { height: 28px; padding-block: 0; text-align: center; vertical-align: middle; white-space: nowrap; }
 .fs tr.hsub th { top: 28px; }
+.fs tr.hgroup.withday th { height: 40px; line-height: 1.25; } .fs tr.hgroup.withday + tr.hsub th { top: 40px; }
+table.rep th:has(small) { white-space: nowrap; }
+table.rep th small { display: block; font-size: 10.5px; font-weight: 500; }   /* day name above the date */
+.content table.rep th.min { background: var(--bad-soft); color: var(--bad); } .content table.rep th.sab { background: var(--warn-soft); }
 .fs td.fz, .fs th.fz { position: sticky; z-index: 2; box-shadow: -1px 0 0 var(--seam, var(--bg)); }   /* covers the hairline a fractional column width leaves */
 .fs th.fz { z-index: 3; --seam: var(--canvas); }
 .fs td.fz-edge, .fs th.fz-edge { box-shadow: -1px 0 0 var(--seam, var(--bg)), inset -2px 0 0 var(--line-strong); }
@@ -528,3 +532,16 @@ body.loading::before { content: ""; position: fixed; left: 0; top: 0; z-index: 1
   .tabs a { flex: none; white-space: nowrap; }
 }
 @media (min-width: 861px) { .setmain .table-wrap td:last-child:has(.btn) { position: sticky; right: 0; background: var(--bg); } }   /* row buttons stay in reach */
+
+/* Kartu Shift: empty times typed in the cell (assets/cells.js) */
+td.miss { background: var(--bad-soft); }
+.content table.rep td.absen { background: #f2aca3; }   /* a working day without any scan or leave */
+table.rep td.miss, table.rep td.absen { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+[data-edit] { cursor: cell; min-width: 38px; }
+[data-edit]:hover, [data-edit]:focus { box-shadow: inset 0 0 0 2px var(--primary); outline: none; }
+.fs td.filled, td.filled { background: var(--ok-soft); }
+[data-edit] input.cell { width: 100%; min-width: 34px; padding: 0 !important; border: 0; border-radius: 0; background: transparent; font: inherit; outline: none; }
+#scan-kurang [data-edit]:not(.filled) { background: var(--bad-soft); }
+#scan-kurang tr.done td { color: var(--muted); } #scan-kurang tr.done .btn { display: none; }
+.celltoast { position: fixed; left: 50%; bottom: 24px; z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; opacity: 0; transform: translateX(-50%); transition: opacity .15s; pointer-events: none; }
+.celltoast.show { opacity: 1; } .celltoast.bad { background: var(--bad); }

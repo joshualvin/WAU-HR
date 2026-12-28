@@ -42,19 +42,19 @@ page_header('Laporan Absensi', 'report.php');
   <?php foreach ($tabs as $k => $label): ?><a class="<?= $k === $tab ? 'on' : '' ?>" href="<?= h($qs(['tab' => $k, 'page' => 1])) ?>"><?= h($label) ?></a><?php endforeach; ?>
 </div>
 
-<?php if ($warn): ?><div class="flash warn"><b>Scan tidak lengkap.</b> <?= h($warn) ?> <a class="no-print" href="#scan-kurang">Lihat daftarnya</a></div><?php endif; ?>
+<?php if ($warn): ?><div class="flash warn"><b>Scan tidak lengkap.</b> <span class="detail"><?= h($warn) ?></span> <a class="no-print" href="#scan-kurang">Lihat daftarnya</a></div><?php endif; ?>
 <div class="row">
   <div class="card" style="flex:3 1 600px">
     <h2><?= h(($tabs + $hrTabs)[$tab]) ?> <span class="muted" style="font-weight:400">· <?= h(fmt_date($from)) ?> – <?= h(fmt_date($to)) ?> · <?= number_format(count($data)) ?> baris</span></h2>
     <div class="table-wrap"><table class="rep" data-tab="<?= h($tab) ?>" data-freeze="<?= ['kartushift' => 7, 'kartu' => 3, 'tahunan' => 3, 'scanlog' => 1, 'harian' => 3, 'scan1x' => 3, 'luar' => 3, 'rekap' => 3][$tab] ?? 0 ?>">
       <?php if ($groups): ?>
-        <tr class="hgroup"><?php $c = 0; foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" class="<?= in_array($c, $groupStart, true) ? 'gl' : '' ?>"><b><?= h($g[0]) ?></b></th><?php $c += $g[1]; endforeach; ?></tr>
+        <tr class="hgroup<?= $tab === 'kartushift' ? ' withday' : '' ?>"><?php $c = 0; foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" class="<?= in_array($c, $groupStart, true) ? 'gl' : '' ?> <?= $g[3] ?? '' ?>"><?= isset($g[2]) ? '<small>' . h($g[2]) . '</small>' : '' ?><b><?= h($g[0]) ?></b></th><?php $c += $g[1]; endforeach; ?></tr>
       <?php endif; ?>
       <tr class="<?= $groups ? 'hsub' : '' ?>"><?php foreach ($headers as $i => $hd): ?><th class="<?= in_array($i, $groupStart, true) ? 'gl' : '' ?>"><?= h($hd) ?></th><?php endforeach; ?></tr>
       <?php foreach ($shown as $n => $row): ?>
         <?= $sectionRow(($page - 1) * $perPage + $n, $n === 0) ?>
         <tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): ?>
-          <?php if (is_array($cell) && isset($cell['miss'])): ?><td class="miss<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="Tidak scan"></td>
+          <?php if (is_array($cell) && isset($cell['edit'])): ?><td class="<?= isset($cell['miss']) ? 'miss' : ($cell['cls'] ?? '') ?><?= in_array($i, $groupStart, true) ? ' gl' : '' ?>"<?= $editAttr($cell) ?>></td>
           <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td class="izin<?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
           <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td class="libur<?= isset($cell['cek']) ? ' cek' : '' ?><?= in_array($i, $groupStart, true) ? ' gl' : '' ?>" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
           <?php elseif (is_array($cell)): ?><td><?= status_badge($cell['status']) ?></td>
@@ -77,11 +77,12 @@ page_header('Laporan Absensi', 'report.php');
       <div class="card"<?= isset($s[3]) ? ' id="' . h($s[3]) . '"' : '' ?>>
         <h2><?= h($s[0]) ?></h2>
         <table><tr><?php foreach ($s[1] as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr>
-          <?php foreach ($s[2] as $row): ?><tr><?php foreach ($row as $c): ?><td><?= h(is_array($c) ? $c['text'] : $c) ?><?php if (isset($c['add'])): ?> <a class="btn small no-print" href="<?= h($c['add']) ?>">Tambah scan</a><?php endif; ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+          <?php foreach ($s[2] as $row): ?><tr><?php foreach ($row as $c): ?><td<?= $editAttr($c) ?>><?= h(is_array($c) ? $c['text'] : $c) ?><?php if (isset($c['add'])): ?> <a class="btn small no-print" href="<?= h($c['add']) ?>">Tambah scan</a><?php endif; ?></td><?php endforeach; ?></tr><?php endforeach; ?>
         </table>
       </div>
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
 </div>
+<?= $cellScript ?>
 <?php page_footer();

@@ -210,7 +210,8 @@ switch ($tab) {
         $groupStart = [6];
         foreach ($dates as $d) {
             $label = date('d-m-Y', strtotime($d));
-            $groups[] = [$label, 2];
+            $dow = (int)date('N', strtotime($d));
+            $groups[] = [$label, 2, ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'][$dow - 1], $dow === 7 ? 'min' : ($dow === 6 ? 'sab' : '')];
             $groupStart[] = count($headers);
             array_push($headers, 'In', 'Out');
             array_push($csvHeaders, "$label In", "$label Out");
@@ -232,11 +233,14 @@ switch ($tab) {
                 if ($r && ($r['first'] || $r['last'])) $count++;
                 // missing times stay blank; when only one of In / Out is there, the empty one is marked
                 $half = $r && ($r['first'] xor $r['last']);
-                $in = $r && $r['first'] ? $r['first'] : ($half ? ['miss' => true] : '');
-                $out = $r && $r['last'] ? $r['last'] : ($half ? ['miss' => true] : '');
+                // an empty time can be typed in the cell itself (assets/cells.js): on a half day, and on a working day without any scan
+                $edit = function ($jenis) use ($r, $d, $half) { return ['text' => '', 'edit' => "{$r['pegawai_id']}|$d|$jenis"] + ($half ? ['miss' => true] : ($d < date('Y-m-d') ? ['cls' => 'absen'] : [])); };
+                $open = $half || $r && $r['status'] === 'absent' && !$r['leave'] && $d <= date('Y-m-d');
+                $in = $r && $r['first'] ? $r['first'] : ($open ? $edit(100) : '');
+                $out = $r && $r['last'] ? $r['last'] : ($open ? $edit(101) : '');
                 if ($half && !($d === date('Y-m-d') && $r['first'])) {   // today's check-out may still come
                     $halfBy[$r['name']] = ($halfBy[$r['name']] ?? 0) + 1;
-                    $halfDays[] = [$pin, $r['name'], fmt_date($d), $r['first'] ?: '', $r['last'] ?: '',
+                    $halfDays[] = [$pin, $r['name'], fmt_date($d), $r['first'] ?: $in, $r['last'] ?: $out,
                         ['text' => $r['first'] ? 'Pulang' : 'Masuk', 'add' => 'scans.php?' . http_build_query(['add' => 1, 'pegawai_id' => $r['pegawai_id'], 'date' => $d,
                             'jenis' => $r['first'] ? 101 : 100, 'back' => $_SERVER['REQUEST_URI'] ?? '']) . '#add'],
                         implode('; ', $r['leave']) ?: ($r['off'] ? $offName($pin, $d) ?: $r['off'] : '')];
@@ -262,6 +266,10 @@ switch ($tab) {
             }
             $data[] = array_merge([$pin, $emp($pin, 'pegawai_nip'), $emp($pin, 'pegawai_nama'), $emp($pin, 'jab'), $emp($pin, 'dep'), $emp($pin, 'kan'), $count], $cells);
         }
+        $side = [['Keterangan', ['Warna', 'Arti'], array_merge([
+            ['Merah', 'Tidak hadir: hari kerja tanpa scan dan tanpa izin / cuti.'],
+            ['Merah muda', 'Hanya ada satu scan: jam masuk atau pulang tidak ada.'],
+        ], $side ? $side[0][2] : [], [['Sel kosong', 'Bisa diisi langsung: klik, ketik jam (mis. 0815), lalu Enter. Tersimpan sebagai scan manual.']])]];
         if ($halfDays) {
             arsort($halfBy);
             $warn = count($halfDays) . ' hari hanya punya satu scan (masuk atau pulang tidak ada): '
@@ -555,6 +563,9 @@ if (in_array($tab, ['rekap', 'kartu', 'kartushift'], true)) {
         return !isset($info[$pin]) ? 'PIN tidak terdaftar' : (stripos($info[$pin]['dep'] . ' ' . $info[$pin]['kan'], 'gudang') !== false ? 'Gudang' : 'Kantor');
     });
 }
+/** Attributes of a cell whose time can be typed in place. */
+$editAttr = function ($cell) { return is_array($cell) && isset($cell['edit']) ? ' data-edit="' . h($cell['edit']) . '" tabindex="0" title="Klik lalu ketik jam, mis. 0815"' : ''; };
+$cellScript = $tab === 'kartushift' ? '<script defer src="assets/cells.js?v=' . (int)@filemtime(__DIR__ . '/../assets/cells.js') . '" data-csrf="' . h(csrf_token()) . '"></script>' : '';
 /** Title row above data row $i; the first row of a page ($first) repeats the title of the part it continues. */
 $sectionRow = function ($i, $first) use ($sections, $tab, $headers) {
     $title = null;

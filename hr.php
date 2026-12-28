@@ -862,14 +862,14 @@ elseif ($m === 'report'):
     <button class="btn">Tampilkan</button>
     <span class="grow"></span><span class="muted"><?= $noDates ? '' : h(fmt_date($from)) . ' – ' . h(fmt_date($to)) . ' · ' ?><?= number_format(count($data)) ?> baris</span>
   </form>
-  <?php if ($warn): ?><div class="flash warn" style="margin:0 0 12px"><b>Scan tidak lengkap.</b> <?= h($warn) ?> <a class="no-print" href="#scan-kurang">Lihat daftarnya</a></div><?php endif; ?>
+  <?php if ($warn): ?><div class="flash warn" style="margin:0 0 12px"><b>Scan tidak lengkap.</b> <span class="detail"><?= h($warn) ?></span> <a class="no-print" href="#scan-kurang">Lihat daftarnya</a></div><?php endif; ?>
   <div class="tablecard"><div class="tablescroll"><table class="rep" data-tab="<?= h($tab) ?>">
     <thead>
-      <?php if ($groups): ?><tr><?php foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" style="text-align:center;border-left:1px solid var(--line)"><?= h($g[0]) ?></th><?php endforeach; ?></tr><?php endif; ?>
+      <?php if ($groups): ?><tr><?php foreach ($groups as $g): ?><th colspan="<?= (int)$g[1] ?>" class="<?= $g[3] ?? '' ?>" style="text-align:center;border-left:1px solid var(--line)"><?= isset($g[2]) ? '<small>' . h($g[2]) . '</small>' : '' ?><?= h($g[0]) ?></th><?php endforeach; ?></tr><?php endif; ?>
       <tr><?php foreach ($headers as $i => $hd): ?><th style="<?= in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line)' : '' ?>"><?= h($hd) ?></th><?php endforeach; ?></tr>
     </thead><tbody>
     <?php foreach ($shown as $n => $row): ?><?= $sectionRow(($page - 1) * $perPage + $n, $n === 0) ?><tr<?= in_array(['status' => 'leave'], $row, true) ? ' class="izin"' : '' ?>><?php foreach ($row as $i => $cell): $gl = in_array($i, $groupStart, true) ? 'border-left:1px solid var(--line);' : ''; ?>
-      <?php if (is_array($cell) && isset($cell['miss'])): ?><td style="<?= $gl ?>background:var(--bad-soft)"></td>
+      <?php if (is_array($cell) && isset($cell['edit'])): ?><td style="<?= $gl ?>" class="<?= isset($cell['miss']) ? 'miss' : ($cell['cls'] ?? '') ?>"<?= $editAttr($cell) ?>></td>
       <?php elseif (is_array($cell) && isset($cell['izin'])): ?><td style="<?= $gl ?>" class="izin" title="<?= h($cell['izin']) ?>"><?= h($cell['text']) ?></td>
       <?php elseif (is_array($cell) && isset($cell['libur'])): ?><td style="<?= $gl ?>" class="libur<?= isset($cell['cek']) ? ' cek' : '' ?>" title="<?= h($cell['libur']) ?>"><?= h($cell['text']) ?></td>
       <?php elseif (is_array($cell)): ?><td style="<?= $gl ?>"><?= status_badge($cell['status']) ?></td>
@@ -885,9 +885,10 @@ elseif ($m === 'report'):
   <?php if (!empty($side)): foreach ($side as $sd): ?>   <!-- notes and summaries under the table -->
   <div class="tablecard" style="margin-top:12px"<?= isset($sd[3]) ? ' id="' . h($sd[3]) . '"' : '' ?>><div class="tablescroll"><table>
     <thead><tr><th colspan="<?= count($sd[1]) ?>"><?= h($sd[0]) ?></th></tr><tr><?php foreach ($sd[1] as $hd): ?><th><?= h($hd) ?></th><?php endforeach; ?></tr></thead><tbody>
-    <?php foreach ($sd[2] as $row): ?><tr><?php foreach ($row as $c): ?><td style="white-space:normal"><?= is_array($c) ? kpi_day_cell($c, $me['role'] === 'admin', $csrf, $back) : h($c) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+    <?php foreach ($sd[2] as $row): ?><tr><?php foreach ($row as $c): ?><td style="white-space:normal"<?= $editAttr($c) ?>><?= isset($c['edit']) ? '' : (is_array($c) ? kpi_day_cell($c, $me['role'] === 'admin', $csrf, $back) : h($c)) ?></td><?php endforeach; ?></tr><?php endforeach; ?>
   </tbody></table></div></div>
   <?php endforeach; endif; ?>
+  <?= $cellScript ?>
 <?php
 else:
     redirect('hr.php');
