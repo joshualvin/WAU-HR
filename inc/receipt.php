@@ -145,6 +145,16 @@ function receipt_check($id)
     return $found;
 }
 
+/** The photo or scan itself for HR, large while the claim waits for a decision; the link opens it full size. */
+function receipt_picture($row)
+{
+    $url = 'receipt.php?id=' . (int)$row['id'];
+    $pdf = strtolower(pathinfo($row['file'], PATHINFO_EXTENSION)) === 'pdf';
+    $view = !$pdf ? '<a href="' . $url . '" target="_blank"><img src="' . $url . '" alt="Foto bukti" loading="lazy"></a>'
+        : ($row['status'] === CLAIM_PENDING ? '<iframe src="' . $url . '#toolbar=0&amp;view=FitH" title="Bukti PDF" loading="lazy"></iframe>' : '');
+    return '<div class="bukti' . ($row['status'] === CLAIM_PENDING ? '' : ' small') . '">' . $view . '<a href="' . $url . '" target="_blank">' . ($pdf ? 'Buka PDF' : 'Buka ukuran penuh') . '</a></div>';
+}
+
 /** The result for HR: a badge that opens what was read and what does not match. */
 function receipt_result($row)
 {

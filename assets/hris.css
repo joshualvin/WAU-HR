@@ -551,7 +551,9 @@ table.rep td.miss, table.rep td.absen { -webkit-print-color-adjust: exact; print
 
 /* reimbursement: result of the receipt check, a line under the claim */
 tr.cek td { white-space: normal; padding-top: 0; } tr:has(+ tr.cek) td { border-bottom: 0; }
-.cek td > div { position: sticky; left: 12px; display: flex; gap: 12px; align-items: flex-start; max-width: 900px; font-size: 13px; } .cek details { flex: 1; } .cek summary { cursor: pointer; }
+.cek td > div { position: sticky; left: 12px; display: flex; gap: 12px; align-items: flex-start; max-width: min(900px, calc(100vw - 64px)); font-size: 13px; } .cek details { flex: 1; } .cek summary { cursor: pointer; }
+.cek td > div { flex-wrap: wrap; } .cek details { min-width: 220px; }
+.bukti { display: grid; gap: 4px; } .bukti img { display: block; max-width: 280px; max-height: 360px; border: 1px solid var(--line); border-radius: 8px; } .bukti.small img { max-height: 72px; } .bukti iframe { width: 280px; height: 360px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .cek ul { margin: 6px 0; padding-left: 18px; } .cek dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0; } .cek dt { color: var(--muted); } .cek dd { margin: 0; overflow-wrap: anywhere; }
 
 /* sign-in pages (login.php, portal.php) */
