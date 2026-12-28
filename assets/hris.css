@@ -545,8 +545,3 @@ table.rep td.miss, table.rep td.absen { -webkit-print-color-adjust: exact; print
 #scan-kurang tr.done td { color: var(--muted); } #scan-kurang tr.done .btn { display: none; }
 .celltoast { position: fixed; left: 50%; bottom: 24px; z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; opacity: 0; transform: translateX(-50%); transition: opacity .15s; pointer-events: none; }
 .celltoast.show { opacity: 1; } .celltoast.bad { background: var(--bad); }
-
-/* report period: ‹ from – to › kept together */
-.daterange { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
-.content .daterange input[type="date"] { width: auto; min-width: 0; padding: 4px 6px; }
-.content .daterange .btn { padding: 4px 8px; align-self: stretch; display: inline-flex; align-items: center; }

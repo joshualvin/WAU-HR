@@ -5,7 +5,7 @@
 /** Colours for the segments of a bar or donut, in order. */
 function home_palette()
 {
-    return ['#4b61dd', '#27b19b', '#f5a524', '#7a5cd6', '#e5484d', '#8b97a7'];
+    return ['#C2622D', '#2F4A41', '#D9A441', '#6FA08E', '#7A5C46', '#9A9DA2'];
 }
 
 /** [label => count] of $people by $keyFn, in the order of $labels (if given); labels with 0 are kept so the legend is stable. */

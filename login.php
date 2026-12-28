@@ -34,6 +34,7 @@ $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk · HR</title>
 <link rel="stylesheet" href="assets/hris.css?v=<?= (int)@filemtime(__DIR__ . '/assets/hris.css') ?>">
+<link rel="stylesheet" href="assets/kit.css?v=<?= (int)@filemtime(__DIR__ . '/assets/kit.css') ?>">
 <link rel="icon" type="image/png" href="assets/logo.png">
 <style>
 .lg { min-height: 100%; display: grid; place-items: center; padding: 16px; }
@@ -43,9 +44,8 @@ $company = isset($CONFIG['company']) ? $CONFIG['company'] : 'Perusahaan';
 .lg h1 { font-size: 18px; margin: 0 0 14px; text-align: center; }
 .lg form { display: grid; gap: 12px; }
 .lg label { display: grid; gap: 4px; font-weight: 500; font-size: 13px; }
-.lg input { width: 100%; border: 1px solid var(--line-strong); background: var(--bg); border-radius: 6px; padding: 9px 10px; }
+.lg input:not([type=checkbox]) { width: 100%; padding: 8px 11px; }
 .lg .show { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); }
-.lg .show input { width: auto; }
 @media (max-width: 860px) { .lg input { font-size: 16px; } }
 .lg .btn { justify-content: center; width: 100%; padding: 9px; }
 </style>

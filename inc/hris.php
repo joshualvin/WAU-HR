@@ -91,6 +91,7 @@ function hris_header($title, $module, $sub = '', $crumb = '', $actions = '')
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= h($title) ?> · HR</title>
 <link rel="stylesheet" href="assets/hris.css?v=<?= (int)@filemtime(__DIR__ . '/../assets/hris.css') ?>">
+<link rel="stylesheet" href="assets/kit.css?v=<?= (int)@filemtime(__DIR__ . '/../assets/kit.css') ?>">
 <link rel="icon" type="image/png" href="assets/logo.png">
 </head>
 <body>
@@ -163,6 +164,7 @@ function hris_footer()
 })();
 </script>
 <script src="assets/ui.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/ui.js') ?>"></script>
+<script src="assets/datepicker.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/datepicker.js') ?>"></script>
 <script src="assets/time24.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/time24.js') ?>"></script>
 <script src="assets/printfit.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/printfit.js') ?>"></script>
 </body>

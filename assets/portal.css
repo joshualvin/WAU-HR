@@ -1,6 +1,6 @@
 /* Portal Pegawai: light, card-based HRIS look; works on phones. */
-:root { --bg: #f5f6fa; --card: #fff; --text: #1f2430; --muted: #6b7280; --line: #e6e8ef; --accent: #5b3cc4; --accent-2: #ede9fb;
-  --ok: #157a3c; --ok-bg: #e4f5ea; --warn: #8a5a00; --warn-bg: #fff3d1; --err: #c0392b; --err-bg: #fde8e6; --info: #1d5fb8; --info-bg: #e6effb; --off: #eceef3; }
+:root { --bg: #f6f6f4; --card: #fff; --text: #121314; --muted: #62656a; --line: #e4e4e1; --accent: #a34f1c; --accent-2: #f7e9df;   /* WAU ERP's brand colours, as in kit.css */
+  --ok: #2a6e47; --ok-bg: #e3f1e8; --warn: #9a5b12; --warn-bg: #f8ebd8; --err: #b42318; --err-bg: #fbe4e1; --info: #a34f1c; --info-bg: #f7e9df; --off: #f0f0ed; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
@@ -10,34 +10,34 @@ h1 { font-size: 20px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8p
 .p-top { display: flex; align-items: center; gap: 18px; padding: 0 20px; height: 56px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
 .p-brand { font-weight: 800; color: var(--accent); }
 .p-top nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
-.p-top nav a { padding: 8px 12px; border-radius: 8px; color: var(--muted); white-space: nowrap; }
+.p-top nav a { padding: 8px 12px; border-radius: 10px; color: var(--muted); white-space: nowrap; }
 .p-top nav a.on { background: var(--accent-2); color: var(--accent); font-weight: 600; }
 .p-me { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .p-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; }
 .p-avatar.big { width: 64px; height: 64px; font-size: 22px; }
 
 .p-wrap { max-width: 880px; margin: 0 auto; padding: 18px 16px 48px; }
-.p-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.p-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
 .p-card h2:first-child { margin-top: 0; }
 .p-alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; }
 .p-alert.ok { background: var(--ok-bg); color: var(--ok); } .p-alert.err { background: var(--err-bg); color: var(--err); }
 
-.p-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px; border-radius: 14px;
-  background: linear-gradient(120deg, #5b3cc4, #7c5ce0); color: #fff; margin-bottom: 14px; }
-.p-hero .muted { color: #e3dcff; }
+.p-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px; border-radius: 16px;
+  background: #18191b; color: #fff; margin-bottom: 14px; }
+.p-hero .muted { color: #a3a6ab; }
 .p-hello { font-size: 20px; font-weight: 700; }
 .p-today { display: flex; gap: 10px; }
 .p-today > div { background: rgba(255,255,255,.15); border-radius: 10px; padding: 8px 14px; text-align: center; min-width: 86px; }
-.p-today b { display: block; font-size: 20px; } .p-today .muted { color: #e3dcff; font-size: 12px; }
+.p-today b { display: block; font-size: 20px; } .p-today .muted { color: #a3a6ab; font-size: 12px; }
 
 .p-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 8px; }
-.p-stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.p-stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
 .p-stat b { display: block; font-size: 22px; } .p-stat span { color: var(--muted); font-size: 12px; }
 .p-clock { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .p-time { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .p-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
-.p-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); font: inherit; cursor: pointer; }
+.p-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); font: inherit; cursor: pointer; }
 .p-btn:hover { border-color: var(--accent); text-decoration: none; }
 .p-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .p-btn.small { height: 28px; padding: 0 10px; font-size: 12px; }
@@ -46,11 +46,11 @@ h1 { font-size: 20px; margin: 0 0 6px; } h2 { font-size: 15px; margin: 18px 0 8p
 .p-form.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .p-form .wide { grid-column: 1 / -1; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-input, select { font: inherit; color: var(--text); height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+input, select { font: inherit; color: var(--text); height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 input:focus, select:focus { outline: 2px solid var(--accent-2); border-color: var(--accent); }
 .p-filter { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
 
-.p-list { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.p-list { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .p-item { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .p-item:last-child { border-bottom: none; }
 .p-date { width: 44px; text-align: center; flex: none; } .p-date b { display: block; font-size: 18px; } .p-date span { color: var(--muted); font-size: 11px; }
