@@ -50,6 +50,19 @@ function current_period()
     return [$from, date('Y-m-20', strtotime($from . ' +1 month'))];
 }
 
+/** The period just before (-1) or after (1) this one: whole months (21st to 20th, 1st to month end) move by months, any other range by its number of days. */
+function shift_period($from, $to, $dir)
+{
+    $end = strtotime($to . ' +1 day');
+    $months = ((int)date('Y', $end) - (int)substr($from, 0, 4)) * 12 + (int)date('n', $end) - (int)substr($from, 5, 2);
+    if ($months > 0 && date('d', $end) === substr($from, 8) && date('j', $end) <= 28) {
+        $f = date('Y-m-d', strtotime($from . ' ' . $dir * $months . ' months'));
+        return [$f, date('Y-m-d', strtotime("$f +$months months -1 day"))];
+    }
+    $days = $dir * (int)round(($end - strtotime($from)) / 86400);
+    return [date('Y-m-d', strtotime("$from $days days")), date('Y-m-d', strtotime("$to $days days"))];
+}
+
 /** Approve or reject a pending request (one izin row, keyed like leave_key_from_post()). */
 function decide_request($key, $approve)
 {

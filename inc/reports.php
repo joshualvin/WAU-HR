@@ -4,6 +4,8 @@
 // and leaves $tabs, $tab, $from, $to, $headers, $data, $groups, $csvHeaders, $groupStart, $side, $plain in the caller's scope.
 // get('csv') === '1' streams the report as CSV and exits.
 
+require_once __DIR__ . '/portal.php';   // shift_period
+
 $tabs = [
     'scanlog'   => 'Data Scanlog',
     'kartu'     => 'Kartu Scanlog',
@@ -565,6 +567,13 @@ if (in_array($tab, ['rekap', 'kartu', 'kartushift'], true)) {
 }
 /** Attributes of a cell whose time can be typed in place. */
 $editAttr = function ($cell) { return is_array($cell) && isset($cell['edit']) ? ' data-edit="' . h($cell['edit']) . '" tabindex="0" title="Klik lalu ketik jam, mis. 0815"' : ''; };
+/** ‹ › links to the previous / next period in Kartu Shift; $url makes the address from ['from' => .., 'to' => ..]. */
+$periodLink = function ($dir, $url) use ($tab, $from, $to) {
+    if ($tab !== 'kartushift') return '';
+    list($f, $t) = shift_period($from, $to, $dir);
+    $label = ($dir < 0 ? 'Periode sebelumnya' : 'Periode berikutnya') . ': ' . fmt_date($f) . ' s/d ' . fmt_date($t);
+    return '<a class="btn small" href="' . h($url(['from' => $f, 'to' => $t])) . '" title="' . h($label) . '" aria-label="' . h($label) . '">' . ($dir < 0 ? '‹' : '›') . '</a>';
+};
 $cellScript = $tab === 'kartushift' ? '<script defer src="assets/cells.js?v=' . (int)@filemtime(__DIR__ . '/../assets/cells.js') . '" data-csrf="' . h(csrf_token()) . '"></script>' : '';
 /** Title row above data row $i; the first row of a page ($first) repeats the title of the part it continues. */
 $sectionRow = function ($i, $first) use ($sections, $tab, $headers) {
