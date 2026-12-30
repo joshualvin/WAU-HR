@@ -48,14 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $yr = (int)post('year');
         $n = 0;
         foreach (isset($_POST['y']) ? (array)$_POST['y'] : [] as $id => $v) {
-            $dcode = strtoupper(trim(isset($v['dcode']) ? $v['dcode'] : ''));
-            if ($dcode === '') q('DELETE FROM web_driver_code WHERE pegawai_id = ?', [(int)$id]);
-            else q('REPLACE INTO web_driver_code (pegawai_id, code) VALUES (?, ?)', [(int)$id, mb_substr($dcode, 0, 10)]);
-            if ($trips !== null && $dcode !== '') {   // days this employee drove as driver, and trips with only one kernet, in the period
-                $v['trip_driver'] = isset($trips[$dcode]) ? (string)$trips[$dcode]['days'] : '0';
-                $v['trip_alone'] = isset($trips[$dcode]) ? (string)$trips[$dcode]['alone'] : '0';
-                $usedDrv[$dcode] = true;
-            }
             $num = function ($k) use ($v) { return isset($v[$k]) ? (int)preg_replace('/\D/', '', $v[$k]) : 0; };
             if (!$num('months') && !$num('bruto') && !$num('iuran') && !$num('pph')) { q('DELETE FROM web_pph_open WHERE year = ? AND pegawai_id = ?', [$yr, (int)$id]); continue; }
             q('REPLACE INTO web_pph_open (year, pegawai_id, months, bruto, iuran, pph) VALUES (?, ?, ?, ?, ?, ?)', [$yr, (int)$id, min(11, $num('months')), $num('bruto'), $num('iuran'), $num('pph')]);
@@ -130,6 +122,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $code = strtoupper(trim(isset($v['code']) ? $v['code'] : ''));
             if ($code === '') q('DELETE FROM web_sales_code WHERE pegawai_id = ?', [(int)$id]);
             else q('REPLACE INTO web_sales_code (pegawai_id, code) VALUES (?, ?)', [(int)$id, mb_substr($code, 0, 10)]);
+            $dcode = strtoupper(trim(isset($v['dcode']) ? $v['dcode'] : ''));
+            if ($dcode === '') q('DELETE FROM web_driver_code WHERE pegawai_id = ?', [(int)$id]);
+            else q('REPLACE INTO web_driver_code (pegawai_id, code) VALUES (?, ?)', [(int)$id, mb_substr($dcode, 0, 10)]);
+            if ($trips !== null && $dcode !== '') {   // days this employee drove as driver, and trips with only one kernet, in the period
+                $v['trip_driver'] = isset($trips[$dcode]) ? (string)$trips[$dcode]['days'] : '0';
+                $v['trip_alone'] = isset($trips[$dcode]) ? (string)$trips[$dcode]['alone'] : '0';
+                $usedDrv[$dcode] = true;
+            }
             $source = isset($old[$id]) ? $old[$id]['sales_source'] : '';
             if ($erp !== null && $code !== '') {   // invoiced value of this salesman's surat jalan in the period
                 $v['sales'] = isset($erp[$code]) ? (string)$erp[$code]['invoiced'] : '0';
