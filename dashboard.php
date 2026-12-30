@@ -53,7 +53,7 @@ page_header('Absensi tanggal ' . fmt_date($today), 'dashboard.php');
   </div>
   <div class="card">
     <h2>Scan terakhir</h2>
-    <table>
+    <div class="table-wrap"><table>
       <tr><th>Jam</th><th>Pegawai</th><th>Sumber</th></tr>
       <?php foreach ($recent as $s): ?>
         <tr>
@@ -62,7 +62,7 @@ page_header('Absensi tanggal ' . fmt_date($today), 'dashboard.php');
           <td><?= is_scan_type($s['sn']) ? '<span class="tag">Manual</span>' : h($s['device_name'] ?: $s['sn']) ?></td>
         </tr>
       <?php endforeach; ?>
-    </table>
+    </table></div>
   </div>
 </div>
 <?php page_footer();

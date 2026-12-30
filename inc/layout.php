@@ -122,12 +122,16 @@ function page_footer()
       t.querySelectorAll('.fz').forEach(function (c) { c.style.left = ''; c.classList.remove('fz', 'fz-edge'); });
       var lefts = [], x = function (c) { return c.getBoundingClientRect().left; }, base = x(ref.cells[0]);   // exact widths: rounded ones leave slits between the columns
       for (var i = 0; i < n && i < ref.cells.length; i++) lefts[i] = x(ref.cells[i]) - base;
+      // on a phone the frozen columns would fill the screen: freeze only the name
+      var only = -1;
+      if (ref.cells[n] && x(ref.cells[n]) - base > t.parentElement.clientWidth * .7) only = Math.max(0, [].slice.call(ref.cells, 0, n).findIndex(function (c) { return /^nama/i.test(c.textContent.trim()); }));
       for (var r = 0; r < t.rows.length; r++) {
         var col = 0, cells = t.rows[r].cells;
         for (var c = 0; c < cells.length && col < n; c++) {
           var cell = cells[c], span = cell.colSpan || 1;
-          cell.classList.add('fz'); cell.style.left = (lefts[col] || 0) + 'px';
-          cell.classList.toggle('fz-edge', col + span >= n);
+          if (only >= 0 && col !== only) { col += span; continue; }
+          cell.classList.add('fz'); cell.style.left = (only >= 0 ? 0 : lefts[col] || 0) + 'px';
+          cell.classList.toggle('fz-edge', only >= 0 || col + span >= n);
           col += span;
         }
       }
