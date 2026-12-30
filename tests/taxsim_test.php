@@ -12,7 +12,7 @@ $r = tax_simulate(['gaji_pokok' => 8000000, 'tunjangan' => 2000000, 'lain' => 0,
 check('gross', $r['bruto'], 10454000);
 check('ter', [$r['cat'], $r['rate']], ['A', 2.5]);
 check('january tax', $r['months'][1]['tax'], 261350);
-check('january net', $r['months'][1]['net'], 10000000 - 100000 - 200000 - 100000 - 261350);
+check('january net', $r['months'][1]['net'], 10000000 - 100000 - 200000 - 100000);   // the company pays the tax
 check('annual pkp', [$r['annual']['bruto'], $r['annual']['biaya_jabatan'], $r['annual']['iuran'], $r['annual']['neto'], $r['annual']['pkp']], [125448000, 6000000, 3600000, 115848000, 61848000]);
 check('annual tax pasal 17', $r['annual']['tax'], 3277200);   // 60 jt x 5% + 1.848.000 x 15%
 check('december settles the year', $r['months'][12]['tax'], 3277200 - 11 * 261350);

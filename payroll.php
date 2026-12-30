@@ -369,7 +369,7 @@ if (get('csv') !== '') {
         foreach ($rows as $r) {
             $l = json_decode($r['detail'], true);
             fputcsv($out, [$r['pegawai_pin'], $r['pegawai_nama'], $r['period_from'] . ' s/d ' . $r['period_to'], $l['counts']['present'],
-                           array_sum($l['earnings']), array_sum($l['deductions']) - $r['pph21'], $r['pph21'], $r['netto'], $r['nama_bank'], $r['nama_rek'], $r['no_rek']]);
+                           array_sum($l['earnings']), array_sum($l['deductions']) - (isset($l['deductions']['PPh 21']) ? $l['deductions']['PPh 21'] : 0), $r['pph21'], $r['netto'], $r['nama_bank'], $r['nama_rek'], $r['no_rek']]);
         }
     }
     exit;
@@ -394,7 +394,7 @@ if ($p === 'run'):
     $noScan = array_filter(array_column($rows, 'missing_scans', 'name'));   // days with only one scan: the pay cannot be right yet
     $blocked = $rows && !$noScan ? '' : ' disabled';
     $tot = ['earn' => 0, 'ded' => 0, 'pph' => 0, 'net' => 0, 'co' => 0];
-    foreach ($rows as $r) { $tot['earn'] += array_sum($r['earnings']); $tot['ded'] += array_sum($r['deductions']) - $r['pph21']; $tot['pph'] += $r['pph21']; $tot['net'] += $r['netto']; $tot['co'] += array_sum($r['company']); }
+    foreach ($rows as $r) { $tot['earn'] += array_sum($r['earnings']); $tot['ded'] += array_sum($r['deductions']); $tot['pph'] += $r['pph21']; $tot['net'] += $r['netto']; $tot['co'] += array_sum($r['company']) - $r['company']['PPh 21']; }
     hris_header('Proses gaji', 'payroll', 'payroll.php?p=run', 'Penggajian',
         '<form method="post" class="inline">' . $csrf . '<input type="hidden" name="from" value="' . h($from) . '"><input type="hidden" name="to" value="' . h($to) . '">'
         . '<button class="btn" name="action" value="save"' . $blocked . '>Simpan draf</button> '
@@ -408,7 +408,7 @@ if ($p === 'run'):
   <div class="counters" style="grid-template-columns:repeat(5,minmax(0,1fr))">
     <div class="counter"><b><?= count($rows) ?></b><span>Karyawan</span></div>
     <div class="counter"><b><?= rupiah($tot['earn']) ?></b><span>Total pendapatan</span></div>
-    <div class="counter"><b><?= rupiah($tot['pph']) ?></b><span>PPh 21</span></div>
+    <div class="counter"><b><?= rupiah($tot['pph']) ?></b><span>PPh 21 dibayar perusahaan</span></div>
     <div class="counter"><b><?= rupiah($tot['net']) ?></b><span>Take home pay</span></div>
     <div class="counter"><b><?= rupiah($tot['co']) ?></b><span>BPJS dibayar perusahaan</span></div>
   </div>
@@ -432,7 +432,7 @@ if ($p === 'run'):
     <?php endforeach; ?>
     </tbody></table></div>
     <?php if (!$rows): ?><div class="empty"><strong>Belum ada data gaji</strong>Isi gaji pokok dan tunjangan di <a href="payroll.php?p=setup">Data gaji karyawan</a>.</div><?php endif; ?></div>
-  <p class="muted">Dihitung dari kehadiran <?= h(fmt_date($from)) ?> – <?= h(fmt_date($to)) ?>. Arahkan kursor ke angka PPh 21 untuk melihat cara hitungnya. Simpan untuk membuat slip gaji.</p>
+  <p class="muted">Dihitung dari kehadiran <?= h(fmt_date($from)) ?> – <?= h(fmt_date($to)) ?>. PPh 21 dibayar perusahaan, tidak dipotong dari gaji; arahkan kursor ke angkanya untuk melihat cara hitungnya. Simpan untuk membuat slip gaji.</p>
 <?php
 // ======================================================================= Riwayat & slip
 elseif ($p === 'slips'):

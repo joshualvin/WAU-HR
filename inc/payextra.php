@@ -300,7 +300,7 @@ function calculate_thr($holiday, $payDate, $overrides = [])
         if ($daily) $note = ($note ? "$note; " : '') . 'Upah harian: upah rata-rata ' . ($base ? '12 bulan terakhir' : 'perkiraan upah harian × ' . $dm);
         if ($amount) $note = ($note ? "$note; " : '') . 'PPh: TER ' . ($lepas ? 'harian' : ter_category($p['ptkp'])) . ' atas gaji ' . ($base ? (substr($base['period_to'], 0, 7) === substr($payDate, 0, 7) ? 'bulan ini ' : 'terakhir (perkiraan) ') : 'dari data gaji (perkiraan, belum ada slip) ') . rupiah($baseBruto) . ' + THR';
         $out[$id] = ['pegawai_id' => $id, 'pin' => $e['pegawai_pin'], 'name' => $e['pegawai_nama'], 'start' => $start, 'months' => $months, 'upah' => $upah,
-                     'rule_amount' => $rule, 'amount' => $amount, 'base_bruto' => $baseBruto, 'pph21' => $tax, 'netto' => $amount - $tax, 'note' => $note];
+                     'rule_amount' => $rule, 'amount' => $amount, 'base_bruto' => $baseBruto, 'pph21' => $tax, 'netto' => $amount, 'note' => $note];
     }
     return $out;
 }
@@ -374,7 +374,7 @@ function bpa1($pegawaiId, $year)
 /** Journal account codes (Pengaturan gaji, stored as text in web_pay_setting acc_*). */
 function journal_accounts()
 {
-    $def = ['acc_salary' => ['Beban gaji & tunjangan', '6101'], 'acc_bpjs_exp' => ['Beban BPJS perusahaan', '6102'], 'acc_reimb' => ['Beban reimbursement', '6103'],
+    $def = ['acc_salary' => ['Beban gaji & tunjangan', '6101'], 'acc_bpjs_exp' => ['Beban BPJS perusahaan', '6102'], 'acc_reimb' => ['Beban reimbursement', '6103'], 'acc_pph_exp' => ['Beban PPh 21', '6104'],
             'acc_pph' => ['Utang PPh 21', '2103'], 'acc_bpjs' => ['Utang BPJS', '2104'], 'acc_loan' => ['Piutang karyawan (kasbon)', '1105'],
             'acc_other' => ['Utang potongan lain', '2109'], 'acc_payable' => ['Utang gaji / bank', '2101']];
     $saved = q("SELECT k, v FROM web_pay_setting WHERE k LIKE 'acc\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -385,11 +385,11 @@ function journal_accounts()
 /**
  * Journal of one saved payroll period from its payslips: [[account key, debit, credit], ...], balanced.
  * Debit salary expense (earnings less absence deductions, without reimbursements and tax refunds), company BPJS,
- * reimbursements and refunded PPh 21; credit PPh 21, BPJS (employee + company), kasbon repaid, other deductions, net pay.
+ * reimbursements, PPh 21 paid by the company and refunded PPh 21; credit PPh 21, BPJS (employee + company), kasbon repaid, other deductions, net pay.
  */
 function payroll_journal($slips)
 {
-    $t = array_fill_keys(['salary', 'reimb', 'refund', 'co', 'pph', 'bpjs_emp', 'loan', 'other', 'net', 'absence'], 0);
+    $t = array_fill_keys(['salary', 'reimb', 'refund', 'co', 'pph', 'pph_co', 'pph_back', 'bpjs_emp', 'loan', 'other', 'net', 'absence'], 0);
     foreach ($slips as $d) {
         foreach ($d['earnings'] as $k => $v) {
             if (strpos($k, 'Reimbursement') === 0) $t['reimb'] += $v;
@@ -403,11 +403,13 @@ function payroll_journal($slips)
             elseif (strpos($k, 'Cicilan kasbon') === 0) $t['loan'] += $v;
             else $t['other'] += $v;
         }
-        $t['co'] += array_sum($d['company']);
+        $pph = isset($d['company']['PPh 21']) ? $d['company']['PPh 21'] : 0;   // below 0 in December: overpaid during the year, back to the company
+        if ($pph > 0) { $t['pph_co'] += $pph; $t['pph'] += $pph; } else { $t['pph_back'] -= $pph; $t['refund'] -= $pph; }
+        $t['co'] += array_sum($d['company']) - $pph;
         $t['net'] += $d['netto'];
     }
     return array_values(array_filter([
-        ['acc_salary', $t['salary'] - $t['absence'], 0], ['acc_bpjs_exp', $t['co'], 0], ['acc_reimb', $t['reimb'], 0], ['acc_pph', $t['refund'], 0],
+        ['acc_salary', $t['salary'] - $t['absence'], 0], ['acc_bpjs_exp', $t['co'], 0], ['acc_reimb', $t['reimb'], 0], ['acc_pph_exp', $t['pph_co'], 0], ['acc_pph_exp', 0, $t['pph_back']], ['acc_pph', $t['refund'], 0],
         ['acc_pph', 0, $t['pph']], ['acc_bpjs', 0, $t['bpjs_emp'] + $t['co']], ['acc_loan', 0, $t['loan']], ['acc_other', 0, $t['other']], ['acc_payable', 0, $t['net']],
     ], function ($l) { return $l[1] || $l[2]; }));
 }

@@ -106,6 +106,11 @@ $slip = ['earnings' => ['Gaji pokok' => 7000000, 'Lembur' => 500000, 'Reimbursem
 $j = payroll_journal([$slip, $slip]);
 check('journal balances', array_sum(array_column($j, 1)), array_sum(array_column($j, 2)));
 check('salary expense less absence', $j[0], ['acc_salary', 2 * (7500000 - 300000), 0]);
+foreach ([120000 => [['acc_pph_exp', 120000, 0], ['acc_pph', 0, 120000]], -50000 => [['acc_pph_exp', 0, 50000], ['acc_pph', 50000, 0]]] as $pph => $want) {   // paid by the company / overpaid, back in December
+    $j = payroll_journal([['earnings' => ['Gaji pokok' => 7000000], 'deductions' => [], 'company' => ['BPJS JKK' => 16800, 'PPh 21' => $pph], 'netto' => 7000000]]);
+    check("journal company PPh $pph", array_values(array_filter($j, function ($l) { return strpos($l[0], 'acc_pph') === 0; })), $want);
+    check("journal with company PPh $pph balances", array_sum(array_column($j, 1)), array_sum(array_column($j, 2)));
+}
 check('bpjs lines', bpjs_lines($slip)['jht'], [259000, 140000]);
 $ai = payroll_defaults();
 check('incentive monthly salary: 0, 1, 2 days away', [attendance_incentive(0, 20, false, $ai), attendance_incentive(1, 19, false, $ai), attendance_incentive(2, 18, false, $ai)], [200000, 100000, 0]);

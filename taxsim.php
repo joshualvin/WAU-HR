@@ -45,7 +45,7 @@ hris_header('Simulasi pajak', 'payroll', 'taxsim.php', 'Penggajian'); ?>
         <h2><?= $monthNames[$month] ?></h2>
         <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           <div class="counter"><b><?= h($fmt($m['net'])) ?></b><span>Take-home pay</span></div>
-          <div class="counter"><b><?= h($fmt($m['tax'])) ?></b><span>PPh 21 bulan ini<?= $month === 12 && $m['tax'] < 0 ? ' (dikembalikan)' : '' ?></span></div>
+          <div class="counter"><b><?= h($fmt($m['tax'])) ?></b><span>PPh 21 bulan ini<?= $month === 12 && $m['tax'] < 0 ? ' (kelebihan)' : '' ?></span></div>
           <div class="counter"><b><?= h($fmt($r['bruto'])) ?></b><span>Penghasilan bruto</span></div>
         </div>
         <div class="table-wrap" style="margin-top:12px"><table>
@@ -55,8 +55,8 @@ hris_header('Simulasi pajak', 'payroll', 'taxsim.php', 'Penggajian'); ?>
           <tr><td>− BPJS Kesehatan karyawan (1%)</td><td class="num"><?= h($fmt($r['bpjs']['kes_emp'])) ?></td></tr>
           <tr><td>− BPJS JHT karyawan (2%)</td><td class="num"><?= h($fmt($r['bpjs']['jht_emp'])) ?></td></tr>
           <tr><td>− BPJS JP karyawan (1%)</td><td class="num"><?= h($fmt($r['bpjs']['jp_emp'])) ?></td></tr>
-          <tr><td>− PPh 21 <span class="muted"><?= $month < 12 ? '(TER kategori ' . h($r['cat']) . ', ' . str_replace('.', ',', (string)$r['rate']) . '%)' : '(pajak setahun dikurangi yang sudah dipotong Jan–Nov)' ?></span></td><td class="num"><?= h($fmt($m['tax'])) ?></td></tr>
           <tr><td><b>Take-home pay</b></td><td class="num"><b><?= h($fmt($m['net'])) ?></b></td></tr>
+          <tr><td>PPh 21 dibayar perusahaan <span class="muted"><?= $month < 12 ? '(TER kategori ' . h($r['cat']) . ', ' . str_replace('.', ',', (string)$r['rate']) . '%)' : '(pajak setahun dikurangi yang sudah dibayar Jan–Nov)' ?></span></td><td class="num"><?= h($fmt($m['tax'])) ?></td></tr>
         </table></div>
       </div>
       <div class="card">

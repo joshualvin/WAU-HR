@@ -11,6 +11,8 @@ $a = alloc_slip($slip(['Gaji pokok' => 8000000, 'Tunjangan tetap' => 2000000, 'L
 check('salary is earnings minus absence, without reimbursement and refund', $a['salary'], 10300000);
 check('company bpjs', $a['bpjs'], 1024000);
 check('reimbursement is a company cost, the tax refund is not', [$a['reimb'], $a['total']], [150000, 10300000 + 1024000 + 150000]);
+$c = alloc_slip(['earnings' => ['Gaji pokok' => 8000000], 'deductions' => [], 'company' => ['jht' => 370000, 'PPh 21' => 120000], 'pph21' => 120000, 'netto' => 8000000]);
+check('PPh 21 paid by the company is a cost, apart from BPJS', [$c['bpjs'], $c['pph'], $c['total']], [370000, 120000, 8490000]);
 check('pph and net pass through', [$a['pph'], $a['net']], [300000, 9000000]);
 
 $plain = function ($salary, $pph, $net) { return ['earnings' => ['Gaji pokok' => $salary], 'deductions' => [], 'company' => ['kes' => 0], 'pph21' => $pph, 'netto' => $net]; };

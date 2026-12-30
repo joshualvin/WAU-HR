@@ -59,6 +59,6 @@ hris_header('Alokasi biaya gaji', 'payroll', 'payalloc.php', 'Penggajian', $rows
     <?php endforeach; ?>
       <tr><td><b>Total</b></td><td class="num"><b><?= (int)$sum['n'] ?></b></td><td class="num"><b><?= h(rupiah($sum['salary'])) ?></b></td><td class="num"><b><?= h(rupiah($sum['bpjs'])) ?></b></td><td class="num"><b><?= $sum['reimb'] ? h(rupiah($sum['reimb'])) : '' ?></b></td><td class="num"><b><?= h(rupiah($sum['total'])) ?></b></td><td></td><td class="num"><b><?= h(rupiah($sum['pph'])) ?></b></td><td class="num"><b><?= h(rupiah($sum['net'])) ?></b></td></tr>
     </tbody></table></div></div>
-  <p class="muted">Biaya = penghasilan (setelah potongan tidak hadir / terlambat) + BPJS yang dibayar perusahaan + reimbursement. PPh 21 dan iuran BPJS karyawan dipotong dari gaji karyawan, jadi bukan biaya tambahan; pengembalian kelebihan PPh 21 tidak dihitung sebagai biaya.</p>
+  <p class="muted">Biaya = penghasilan (setelah potongan tidak hadir / terlambat) + BPJS yang dibayar perusahaan + reimbursement + PPh 21 yang dibayar perusahaan. Iuran BPJS karyawan dipotong dari gaji karyawan, jadi bukan biaya tambahan; begitu juga PPh 21 di slip lama yang masih dipotong dari gaji.</p>
   <?php endif; ?>
 <?php hris_footer();

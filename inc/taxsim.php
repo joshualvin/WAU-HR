@@ -26,8 +26,8 @@ function tax_simulate($in, $s)
     $months = [];
     $total = 0;
     for ($m = 1; $m <= 12; $m++) {
-        $tax = $m < 12 ? $terTax : $annualTax - 11 * $terTax;   // December settles the year; negative = overpaid, refunded
-        $months[$m] = ['tax' => $tax, 'net' => $earn - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $tax];
+        $tax = $m < 12 ? $terTax : $annualTax - 11 * $terTax;   // December settles the year; negative = overpaid, back to the company
+        $months[$m] = ['tax' => $tax, 'net' => $earn - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp']];   // the company pays the PPh 21
         $total += $tax;
     }
     return ['bruto' => $bruto, 'iuran' => $iuran, 'bpjs' => $b, 'earn' => $earn, 'rate' => $rate, 'cat' => $cat,

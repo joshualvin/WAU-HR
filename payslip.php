@@ -59,7 +59,7 @@ $ded = array_sum($l['deductions']);
   </div>
   <div class="net"><span>Take home pay</span><span><?= rupiah($row['netto']) ?></span></div>
   <?php if (array_filter($l['company'])): ?><h2>Dibayar perusahaan (tidak dipotong dari gaji)</h2><table>
-    <?php foreach ($l['company'] as $k => $v) if ($v): ?><tr><td><?= h($k) ?></td><td class="n"><?= rupiah($v) ?></td></tr><?php endif; ?></table><?php endif; ?>
+    <?php foreach ($l['company'] as $k => $v) if ($v > 0): ?><tr><td><?= h($k) ?></td><td class="n"><?= rupiah($v) ?></td></tr><?php endif; ?></table><?php endif; ?>
   <p class="muted">Penghasilan bruto untuk PPh 21: <?= rupiah($row['bruto']) ?> · <?= h($l['pph21_note']) ?></p>
 </div>
 </body>

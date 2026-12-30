@@ -659,7 +659,8 @@ if ($page === 'home'):
     <div class="stat"><div class="n"><?= (int)$c['late_min'] ?></div><div class="l">Menit terlambat</div></div>
     <div class="stat"><div class="n"><?= fmt_minutes($c['ot_min'] + $c['ot_rest_min']) ?></div><div class="l">Jam lembur</div></div></div><?php endif; ?>
   <div class="p-two"><?php $lines('Pendapatan', $l['earnings'], true); $lines('Potongan', $l['deductions'] ?: ['Tidak ada potongan' => 0], true); ?></div>
-  <?php if (array_filter($l['company'])) $lines('Dibayar perusahaan, tidak dipotong dari gaji', array_filter($l['company']), false); ?>
+  <?php $co = array_filter($l['company'], function ($v) { return $v > 0; });
+  if ($co) $lines('Dibayar perusahaan, tidak dipotong dari gaji', $co, false); ?>
   <p class="muted">Penghasilan bruto untuk PPh 21: <?= rupiah($row['bruto']) ?> · <?= h($l['pph21_note']) ?>. Ada yang tidak sesuai? Hubungi HR.</p>
   <?php endif;
   $item = function ($date, $text, $netto, $href) { ?><a class="p-item" href="portal.php?p=slip&amp;<?= h($href) ?>"><div class="p-date"><b><?= month_short($date) ?></b><span><?= date('Y', strtotime($date)) ?></span></div>

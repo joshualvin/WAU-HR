@@ -395,13 +395,13 @@ function calculate_payroll($from, $to)
         $bruto = $earnTotal + $b['jkk'] + $b['jkm'] + $b['kes_co'];
         $iuranEmp = $b['jht_emp'] + $b['jp_emp'];
         list($tax, $taxNote) = $lepas ? pph21_daily($bruto, $c['present']) : pph21($p, $bruto, $iuranEmp, $to, $id, null, ($p['npwp'] === '' && !isset($profNpwp[$id])) ? $s['npwp_surcharge'] : 0);
-        // December: over-withheld tax is paid back with the salary (not income, so after the PPh 21 gross)
+        // the company pays the PPh 21, so it never changes the take-home pay; December: tax overpaid during the year goes back to the company
         $refund = 0;
-        if ($tax < 0) { $refund = -$tax; $tax = 0; $taxNote .= ' → kelebihan dikembalikan ' . rupiah($refund); $earn['Pengembalian kelebihan PPh 21'] = $refund; }
-        $empDeduct = ['BPJS Kesehatan (1%)' => $b['kes_emp'], 'BPJS JHT (2%)' => $b['jht_emp'], 'BPJS JP (1%)' => $b['jp_emp'], 'PPh 21' => $tax] + $compDeduct;
+        if ($tax < 0) { $refund = -$tax; $tax = 0; $taxNote .= ' → kelebihan perusahaan ' . rupiah($refund); }
+        $empDeduct = ['BPJS Kesehatan (1%)' => $b['kes_emp'], 'BPJS JHT (2%)' => $b['jht_emp'], 'BPJS JP (1%)' => $b['jp_emp']] + $compDeduct;
         $compTotal = (int)array_sum($compDeduct);
         // kasbon installments: repayment, so after tax; never more than the pay left, the rest moves to the next period
-        $left = $earnTotal + $refund + (int)array_sum(array_column(isset($claims[$id]) ? $claims[$id] : [], 'jumlah')) - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $tax - $compTotal;
+        $left = $earnTotal + (int)array_sum(array_column(isset($claims[$id]) ? $claims[$id] : [], 'jumlah')) - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $compTotal;
         $myLoans = [];
         foreach (isset($loans[$id]) ? $loans[$id] : [] as $l) {
             $amt = (int)max(0, min($l[1], $left));
@@ -415,10 +415,10 @@ function calculate_payroll($from, $to)
             'pegawai_id' => $id, 'pin' => $e['pegawai_pin'], 'name' => $e['pegawai_nama'], 'ptkp' => $p['ptkp'], 'npwp' => $p['npwp'],
             'period_from' => $from, 'period_to' => $to, 'counts' => $c,
             'earnings' => array_filter($earn), 'deductions' => array_filter($deduct + $empDeduct),
-            'company' => ['BPJS Kesehatan (4%)' => $b['kes_co'], 'BPJS JHT (3,7%)' => $b['jht_co'], 'BPJS JP (2%)' => $b['jp_co'], 'BPJS JKK' => $b['jkk'], 'BPJS JKM' => $b['jkm']],
+            'company' => ['BPJS Kesehatan (4%)' => $b['kes_co'], 'BPJS JHT (3,7%)' => $b['jht_co'], 'BPJS JP (2%)' => $b['jp_co'], 'BPJS JKK' => $b['jkk'], 'BPJS JKM' => $b['jkm'], 'PPh 21' => $tax - $refund],
             'bruto' => $bruto, 'iuran_pensiun' => $iuranEmp, 'pph21' => $tax, 'pph21_note' => $taxNote,
             'pph21_refund' => $refund,
-            'netto' => $earnTotal + $reimb + $refund - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $tax - $compTotal - $loanTotal, 'prorate' => $factor < 1 ? [$mine, $all] : null, 'pay_type' => $lepas ? 'daily' : 'monthly',
+            'netto' => $earnTotal + $reimb - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $compTotal - $loanTotal, 'prorate' => $factor < 1 ? [$mine, $all] : null, 'pay_type' => $lepas ? 'daily' : 'monthly',
             'reimburse_ids' => array_map('intval', array_column($myClaims, 'id')),
             'loans' => $myLoans, 'kasbon' => $loanTotal, 'missing_scans' => $noScan,
         ];
@@ -437,10 +437,11 @@ function load_slip($id, $to, $thr, $published)
             [(int)$thr, $id])->fetch();
         if (!$t) return null;
         $pay = q('SELECT ptkp, npwp FROM web_pay_emp WHERE pegawai_id = ?', [$id])->fetch() ?: ['ptkp' => 'TK/0', 'npwp' => ''];
+        $cut = (int)$t['amount'] - (int)$t['netto'];   // THR saved before the company paid the PPh 21 had it deducted
         return [['period_from' => $t['pay_date'], 'period_to' => $t['pay_date'], 'netto' => $t['netto'], 'bruto' => $t['amount']],
-                ['ptkp' => $pay['ptkp'], 'npwp' => $pay['npwp'], 'counts' => null, 'company' => [],
+                ['ptkp' => $pay['ptkp'], 'npwp' => $pay['npwp'], 'counts' => null, 'company' => ['PPh 21' => $cut ? 0 : (int)$t['pph21']],
                  'earnings' => ['THR (masa kerja ' . (int)$t['months'] . ' bulan, upah ' . rupiah($t['upah']) . ')' => (int)$t['amount']],
-                 'deductions' => array_filter(['PPh 21' => (int)$t['pph21']]), 'pph21_note' => $t['note']],
+                 'deductions' => array_filter(['PPh 21' => $cut]), 'pph21_note' => $t['note']],
                 $t['name'] . ' · dibayar ' . date('d-m-Y', strtotime($t['pay_date']))];
     }
     $row = q('SELECT * FROM web_payslip WHERE period_to = ? AND pegawai_id = ?' . ($published ? ' AND published = 1' : ''), [$to, $id])->fetch();

@@ -12,8 +12,9 @@ function alloc_slip($d)
         else $salary += $v;
     }
     foreach ($d['deductions'] as $k => $v) if (strpos($k, 'Potongan tidak hadir') === 0 || strpos($k, 'Potongan terlambat') === 0) $absence += $v;
-    $co = array_sum($d['company']);
-    return ['salary' => $salary - $absence, 'bpjs' => $co, 'reimb' => $reimb, 'total' => $salary - $absence + $co + $reimb, 'pph' => (int)$d['pph21'], 'net' => (int)$d['netto']];
+    $pph = isset($d['company']['PPh 21']) ? $d['company']['PPh 21'] : 0;   // paid by the company: a cost; older slips deducted it from the pay
+    $co = array_sum($d['company']) - $pph;
+    return ['salary' => $salary - $absence, 'bpjs' => $co, 'reimb' => $reimb, 'total' => $salary - $absence + $co + $reimb + $pph, 'pph' => isset($d['company']['PPh 21']) ? $pph : (int)$d['pph21'], 'net' => (int)$d['netto']];
 }
 
 /**
