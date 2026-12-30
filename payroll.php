@@ -600,9 +600,10 @@ elseif ($p === 'loans'):
                 FROM web_loan l JOIN pegawai p ON p.pegawai_id = l.pegawai_id WHERE $where ORDER BY l.status = 'pending' DESC, l.tgl DESC")->fetchAll();
     $sel = get('id') !== '' ? q('SELECT l.*, p.pegawai_nama FROM web_loan l JOIN pegawai p ON p.pegawai_id = l.pegawai_id WHERE l.id = ?', [(int)get('id')])->fetch() : null;
     $out = q("SELECT COUNT(*) n, COALESCE(SUM(l.jumlah - (SELECT COALESCE(SUM(jumlah), 0) FROM web_loan_pay x WHERE x.loan_id = l.id)), 0) t FROM web_loan l WHERE status = 'active'")->fetch();
+    $cnt = q('SELECT status, COUNT(*) FROM web_loan GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
     hris_header('Kasbon', 'payroll', 'payroll.php?p=loans', 'Penggajian'); ?>
   <div class="counters">
-    <?php foreach (['open' => 'Menunggu & berjalan', 'paid' => 'Lunas', 'rejected' => 'Ditolak'] as $k => $label): ?><a class="counter<?= $state === $k ? ' on' : '' ?>" href="payroll.php?p=loans&s=<?= $k ?>"><b><?= $k === 'open' ? rupiah($out['t']) : '' ?></b><span><?= $label ?><?= $k === 'open' ? ' · sisa ' . (int)$out['n'] . ' kasbon' : '' ?></span></a><?php endforeach; ?>
+    <?php foreach (['open' => 'Menunggu & berjalan', 'paid' => 'Lunas', 'rejected' => 'Ditolak'] as $k => $label): ?><a class="counter<?= $state === $k ? ' on' : '' ?>" href="payroll.php?p=loans&s=<?= $k ?>"><b><?= $k === 'open' ? rupiah($out['t']) : (int)(isset($cnt[$k]) ? $cnt[$k] : 0) ?></b><span><?= $label ?><?= $k === 'open' ? ' · sisa ' . (int)$out['n'] . ' kasbon' : '' ?></span></a><?php endforeach; ?>
   </div>
   <div class="tablecard"><div class="tablescroll"><table>
     <thead><tr><th>Nama karyawan</th><th>Tanggal</th><th class="num">Jumlah</th><th class="num">Cicilan / periode</th><th class="num">Sudah dibayar</th><th class="num">Sisa</th><th>Keterangan</th><th>Status</th><th class="actions">Aksi</th></tr></thead><tbody>

@@ -123,7 +123,7 @@ else:
     $anns = q('SELECT * FROM web_announcement ORDER BY pinned DESC, created_at DESC LIMIT 100')->fetchAll();
     $edit = get('id') ? q('SELECT * FROM web_announcement WHERE id = ?', [(int)get('id')])->fetch() : null;
     hris_header('Pengumuman & kalender', 'company', 'company.php', 'Perusahaan'); ?>
-  <div class="grid3" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)">
+  <div class="split">
     <div>
       <form method="post" class="section" style="max-width:none"><?= $csrf ?><input type="hidden" name="action" value="ann_save"><input type="hidden" name="id" value="<?= $edit ? (int)$edit['id'] : 0 ?>">
         <h2><?= $edit ? 'Ubah pengumuman' : 'Pengumuman baru' ?></h2>
@@ -133,11 +133,11 @@ else:
           <label class="field"><span>Tampil sampai (kosong = terus)</span><input type="date" name="show_until" value="<?= h($edit ? $edit['show_until'] : '') ?>"></label></div>
         <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="pinned" value="1"<?= $edit && $edit['pinned'] ? ' checked' : '' ?>> Sematkan di atas</label>
         <div class="formfoot"><button class="btn primary">Simpan</button></div></form>
-      <div class="tablecard" style="margin-top:16px"><table><thead><tr><th>Pengumuman</th><th>Acara</th><th>Tampil sampai</th><th class="actions"></th></tr></thead><tbody>
+      <div class="tablecard" style="margin-top:16px"><div class="tablescroll"><table><thead><tr><th>Pengumuman</th><th>Acara</th><th>Tampil sampai</th><th class="actions"></th></tr></thead><tbody>
         <?php foreach ($anns as $a): ?><tr><td><?= $a['pinned'] ? '📌 ' : '' ?><b><?= h($a['title']) ?></b><br><small class="muted"><?= h(mb_strimwidth($a['body'], 0, 90, '…')) ?></small></td>
           <td><?= $a['event_date'] ? h(date('d-m-Y', strtotime($a['event_date']))) : '' ?></td><td><?= $a['show_until'] ? h(date('d-m-Y', strtotime($a['show_until']))) : '' ?></td>
           <td class="actions" style="white-space:nowrap"><a class="btn small" href="company.php?id=<?= (int)$a['id'] ?>">Ubah</a><form method="post" class="inline" onsubmit="return confirm('Hapus?')"><?= $csrf ?><input type="hidden" name="action" value="ann_delete"><input type="hidden" name="id" value="<?= (int)$a['id'] ?>"><button class="btn small ghost">Hapus</button></form></td></tr><?php endforeach; ?>
-      </tbody></table><?php if (!$anns): ?><div class="empty"><strong>Belum ada pengumuman</strong></div><?php endif; ?></div>
+      </tbody></table></div><?php if (!$anns): ?><div class="empty"><strong>Belum ada pengumuman</strong></div><?php endif; ?></div>
     </div>
     <div class="card"><h2>Kalender 60 hari</h2><div class="list">
       <?php foreach (company_calendar($today, 60) as $c): list($cls, $lbl) = calendar_kind_label($c[1]); ?><div class="li"><span class="code"><?= date('d', strtotime($c[0])) ?></span>

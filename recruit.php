@@ -234,7 +234,7 @@ elseif ($p === 'candidate'):
     $hired = $c['stage'] === 'hired';
     hris_header($c['name'], 'recruit', 'recruit.php?p=jobs', '<a href="recruit.php?p=job&id=' . (int)$c['job_id'] . '">' . h($j['title']) . '</a>',
         $c['cv_file'] || $c['cv_ext'] ? '<a class="btn" href="cv.php?id=' . (int)$c['id'] . '" target="_blank">Lihat CV</a>' : ''); ?>
-  <div class="grid3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+  <div class="split even">
     <div class="card"><h2>Data pelamar <span class="side"><?= stage_badge($c['stage']) ?></span></h2>
       <p style="margin:0 0 6px">Email: <?= $c['email'] !== '' ? '<a href="mailto:' . h($c['email']) . '">' . h($c['email']) . '</a>' : '—' ?><br>
         HP: <?= h($c['phone'] ?: '—') ?><br>Sumber: <?= h($c['source']) ?><br>Melamar: <?= h(fmt_date(substr($c['created_at'], 0, 10))) ?>

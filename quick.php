@@ -175,13 +175,13 @@ page_header('Input Cepat: Tidak scan / Dinas luar', 'quick.php');
         <label>Tanggal <input type="date" name="from" required value="<?= h($from) ?>"></label>
         <label id="toDate">s/d <input type="date" name="to" required value="<?= h($to) ?>"></label>
       </div>
-      <label class="check"><input type="radio" name="mode" value="scan" <?= $mode === 'scan' ? 'checked' : '' ?> onchange="sync()"> <b>Bekerja</b>: masuk dan pulang (dihitung hadir) / dinas luar</label>
+      <label class="check"><input type="radio" name="mode" value="scan" <?= $mode === 'scan' ? 'checked' : '' ?> onchange="sync()"> <span><b>Bekerja</b>: masuk dan pulang (dihitung hadir) / dinas luar</span></label>
       <div id="scanOpts" style="padding-left:24px;display:flex;flex-direction:column;gap:8px"><!-- times: used by Worked and Forgot to scan -->
         <label class="check"><input type="radio" name="times" value="schedule" <?= $times === 'schedule' ? 'checked' : '' ?> onchange="sync()"> Sesuai jam kerja tiap hari (mis. 08:00–16:00, Sabtu 10:00–14:00)</label>
         <label class="check"><input type="radio" name="times" value="fixed" <?= $times === 'fixed' ? 'checked' : '' ?> onchange="sync()"> Jam tetap:</label>
         <div class="grid2" id="fixedTimes"><label>Masuk <input type="time" name="t_in" value="<?= h(substr($tIn, 0, 5)) ?>"></label><label>Pulang <input type="time" name="t_out" value="<?= h(substr($tOut, 0, 5)) ?>"></label></div>
         <span class="muted">Scan yang sudah ada tidak diubah; hanya yang kurang yang ditambah.</span>
-        <label class="check"><input type="checkbox" name="dl" value="1" <?= $dl ? 'checked' : '' ?>> <b>Dinas luar kota</b>: hitung Uang DL di gaji (kosongkan jika bekerja di gudang / tempat lain)</label>
+        <label class="check"><input type="checkbox" name="dl" value="1" <?= $dl ? 'checked' : '' ?>> <span><b>Dinas luar kota</b>: hitung Uang DL di gaji (kosongkan jika bekerja di gudang / tempat lain)</span></label>
       </div>
       <label class="check"><input type="radio" name="mode" value="noscan" <?= $mode === 'noscan' ? 'checked' : '' ?> onchange="sync()"> <b>Tidak scan</b> (lupa scan):</label>
       <div id="noscanOpts" style="padding-left:24px;display:flex;flex-direction:column;gap:6px">
