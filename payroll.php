@@ -419,7 +419,7 @@ if ($p === 'run'):
         $e = $r['earnings']; $d = $r['deductions'];
         $harian = 0; foreach ($e as $k => $v) if (strpos($k, 'Uang makan') === 0) $harian = $v;
         $absensi = 0; foreach ($d as $k => $v) if (strpos($k, 'Potongan tidak hadir') === 0 || strpos($k, 'Potongan terlambat') === 0) $absensi += $v;
-        $gt = 0; foreach ($e as $k => $v) if (strpos($k, 'Gaji pokok') === 0 || strpos($k, 'Tunjangan tetap') === 0) $gt += $v;
+        $gt = 0; foreach ($e as $k => $v) if (strpos($k, 'Gaji pokok') === 0 || strpos($k, 'Upah harian') === 0 || strpos($k, 'Tunjangan tetap') === 0) $gt += $v;
         $bonus = 0; foreach ($e as $k => $v) if (strpos($k, 'Bonus') === 0) $bonus += $v;
         $bpjsEmp = (isset($d['BPJS Kesehatan (1%)']) ? $d['BPJS Kesehatan (1%)'] : 0) + (isset($d['BPJS JHT (2%)']) ? $d['BPJS JHT (2%)'] : 0) + (isset($d['BPJS JP (1%)']) ? $d['BPJS JP (1%)'] : 0); ?>
       <tr><td><div class="who"><span class="avatar"><?= h(initials($r['name'])) ?></span><div><b><?= h($r['name']) ?></b><small>PIN <?= h($r['pin']) ?></small></div></div></td>

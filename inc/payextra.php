@@ -339,9 +339,9 @@ function bpa1($pegawaiId, $year)
         $npwp = $d['npwp'];
         foreach ($d['earnings'] as $k => $v) {
             if (strpos($k, 'Reimbursement') === 0 || strpos($k, 'Pengembalian') === 0) continue;   // not income
-            if (strpos($k, 'Gaji pokok') === 0) $l[1] += $v;
+            if (strpos($k, 'Gaji pokok') === 0 || strpos($k, 'Upah harian') === 0) $l[1] += $v;
             elseif (strpos($k, 'Bonus') === 0) $l[7] += $v;
-            else $l[3] += $v;                                                // allowances, daily pay, overtime
+            else $l[3] += $v;                                                // allowances, meal money, overtime
         }
         foreach ($d['deductions'] as $k => $v) if (strpos($k, 'Potongan tidak hadir') === 0 || strpos($k, 'Potongan terlambat') === 0) $l[1] -= $v;   // absence / late deductions lower the salary
         foreach (['BPJS JKK', 'BPJS JKM', 'BPJS Kesehatan (4%)'] as $k) $l[5] += isset($d['company'][$k]) ? $d['company'][$k] : 0;
