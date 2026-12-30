@@ -84,7 +84,7 @@ if ($p === 'results'):
     $done = count($res['responses']);
     $waiting = $form['anonymous'] ? null : q("SELECT p.pegawai_nama FROM pegawai p WHERE p.pegawai_status = 1 AND NOT EXISTS (SELECT 1 FROM web_form_done d WHERE d.form_id = ? AND d.pegawai_id = p.pegawai_id) ORDER BY p.pegawai_nama", [$fid])->fetchAll(PDO::FETCH_COLUMN);
     hris_header('Tanggapan: ' . $form['title'], 'performance', 'forms.php', '<a href="forms.php">Formulir & survei</a>', $done ? '<a class="btn" href="forms.php?p=results&id=' . $fid . '&csv=1">Ekspor CSV</a>' : ''); ?>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="counters">
     <div class="counter"><b><?= $done ?></b><span>Tanggapan</span></div>
     <div class="counter"><b><?= $activeEmployees ? round(100 * $done / $activeEmployees) : 0 ?>%</b><span>dari <?= $activeEmployees ?> karyawan aktif</span></div>
     <div class="counter"><b><?= h(form_statuses()[$form['status']][0]) ?></b><span><?= $form['anonymous'] ? 'Anonim' : 'Dengan nama' ?><?= $form['due_date'] ? ' · tenggat ' . h(fmt_date($form['due_date'])) : '' ?></span></div>

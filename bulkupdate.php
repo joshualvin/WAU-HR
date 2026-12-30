@@ -74,7 +74,7 @@ hris_header('Update data massal', 'employee', 'bulkupdate.php', 'Karyawan', '<a 
     </div>
   </div>
   <?php if ($shown): $c = $shown['counts']; ?>
-  <div class="counters" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px">
+  <div class="counters" style="margin-top:16px">
     <div class="counter"><b><?= (int)$c['rows'] ?></b><span>Baris di file</span></div>
     <div class="counter"><b><?= (int)$c['changes'] ?></b><span>Karyawan akan berubah</span></div>
     <div class="counter"><b><?= (int)$c['unchanged'] ?></b><span>Tanpa perubahan</span></div>

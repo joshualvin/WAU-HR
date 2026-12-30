@@ -43,7 +43,7 @@ $rows = q('SELECT * FROM web_file WHERE ' . implode(' AND ', $where) . ' ORDER B
 $counts = q('SELECT category, COUNT(*) FROM web_file GROUP BY category')->fetchAll(PDO::FETCH_KEY_PAIR);
 
 hris_header('File perusahaan', 'company', 'files.php', 'Perusahaan'); ?>
-  <div class="counters" style="grid-template-columns:repeat(<?= count(files_categories()) + 1 ?>,minmax(0,1fr))">
+  <div class="counters">
     <a class="counter<?= $cat === '' ? ' on' : '' ?>" href="files.php"><b><?= array_sum($counts) ?></b><span>Semua</span></a>
     <?php foreach (files_categories() as $k => $l): ?><a class="counter<?= $cat === $k ? ' on' : '' ?>" href="files.php?cat=<?= $k ?>"><b><?= (int)(isset($counts[$k]) ? $counts[$k] : 0) ?></b><span><?= h($l) ?></span></a><?php endforeach; ?>
   </div>

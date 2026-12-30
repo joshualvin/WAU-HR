@@ -43,7 +43,7 @@ hris_header('Alokasi biaya gaji', 'payroll', 'payalloc.php', 'Penggajian', $rows
   <?php if (!$rows): ?>
     <div class="card"><div class="empty"><strong>Belum ada gaji yang disimpan</strong>Hitung dan simpan di <a href="payroll.php?p=run">Proses gaji</a>, lalu alokasinya muncul di sini.</div></div>
   <?php else: ?>
-  <div class="counters" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="counters">
     <div class="counter"><b><?= h(rupiah($sum['total'])) ?></b><span>Total biaya perusahaan</span></div>
     <div class="counter"><b><?= h(rupiah($sum['salary'])) ?></b><span>Penghasilan karyawan</span></div>
     <div class="counter"><b><?= h(rupiah($sum['bpjs'])) ?></b><span>BPJS perusahaan</span></div>

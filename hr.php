@@ -419,7 +419,7 @@ elseif ($m === 'employees'):
     $noStatus = 0; foreach (employees(true) as $e) if (!isset($emps[$e['pegawai_id']])) $noStatus++;
     $counts = q('SELECT pegawai_status, COUNT(*) FROM pegawai GROUP BY pegawai_status')->fetchAll(PDO::FETCH_KEY_PAIR);
     hris_header('Daftar karyawan', 'employee', 'employees', 'Karyawan', $me['role'] === 'admin' ? '<a class="btn" href="startdates.php">Tanggal mulai dari scan</a> <a class="btn primary" href="employee_edit.php">+ Tambah karyawan</a>' : ''); ?>
-  <div class="counters" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach (['' => 'Semua'] + $statusNames as $k => $label): ?>
       <a class="counter<?= (string)$status === (string)$k ? ' on' : '' ?>" href="hr.php?m=employees&status=<?= $k ?>&q=<?= urlencode($search) ?>">
         <b><?= $k === '' ? array_sum($counts) : (int)(isset($counts[$k]) ? $counts[$k] : 0) ?></b><span><?= h($label) ?></span></a>
@@ -644,7 +644,7 @@ elseif ($m === 'attendance'):
     <input type="date" name="date" value="<?= h($date) ?>" max="<?= $today ?>" onchange="this.form.submit()">
     <a class="btn small" href="hr.php?m=attendance&date=<?= date('Y-m-d', strtotime($date . ' +1 day')) ?>">›</a>
     <span class="muted"><?= h(fmt_date($date)) ?></span></form>
-  <div class="counters" style="grid-template-columns:repeat(7,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach (['' => ['all', 'Semua'], 'ok' => ['ok', 'Hadir'], 'late' => ['late', 'Terlambat'], 'incomplete' => ['incomplete', 'Scan 1x'], 'absent' => ['absent', 'Tidak hadir'], 'leave' => ['leave', 'Cuti / izin'], 'off' => ['off', 'Libur']] as $k => $v): ?>
       <a class="counter<?= $filter === $k ? ' on' : '' ?>" href="hr.php?m=attendance&date=<?= h($date) ?>&f=<?= $k ?>"><b><?= $c[$v[0]] ?></b><span><?= $v[1] ?></span></a>
     <?php endforeach; ?>
@@ -675,7 +675,7 @@ elseif ($m === 'timeoff'):
     foreach ($all as $r) $cnt[request_state($r)]++;
     $shown = array_filter($all, function ($r) use ($state) { return request_state($r) === $state; });
     hris_header('Cuti & Izin', 'time', 'timeoff', 'Manajemen Waktu', '<a class="btn primary" href="leave.php?add=1#add">+ Tambah cuti / izin</a>'); ?>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach (['pending' => 'Menunggu persetujuan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'] as $k => $label): ?>
       <a class="counter<?= $state === $k ? ' on' : '' ?>" href="hr.php?m=timeoff&s=<?= $k ?>&from=<?= h($from) ?>&to=<?= h($to) ?>"><b><?= $cnt[$k] ?></b><span><?= $label ?></span></a>
     <?php endforeach; ?>
@@ -750,7 +750,7 @@ elseif ($m === 'swaps'):
                WHERE t.tukar_tgl >= ? ORDER BY t.tukar_tgl', [date('Y-m-d', strtotime('-30 days'))])->fetchAll();
     $label = function ($pid, $d) { $c = shift_cell($pid, $d); return $c['label']; };
     hris_header('Tukar shift', 'time', 'swaps', 'Manajemen Waktu'); ?>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach ([CLAIM_PENDING => 'Menunggu persetujuan', CLAIM_APPROVED => 'Disetujui', CLAIM_REJECTED => 'Ditolak'] as $k => $lb): ?>
       <a class="counter<?= $state === $k ? ' on' : '' ?>" href="hr.php?m=swaps&s=<?= $k ?>"><b><?= (int)(isset($cnt[$k]) ? $cnt[$k] : 0) ?></b><span><?= $lb ?></span></a>
     <?php endforeach; ?>

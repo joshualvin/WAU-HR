@@ -133,7 +133,7 @@ else:
     $rows = q("SELECT w.*, p.pegawai_nama, p.pegawai_pin FROM web_warning w JOIN pegawai p ON p.pegawai_id = w.pegawai_id WHERE $where ORDER BY w.issued DESC, w.id DESC", [$today])->fetchAll();
     $cnt = q('SELECT SUM(valid_until >= ?), SUM(valid_until < ?), COUNT(*) FROM web_warning', [$today, $today])->fetch(PDO::FETCH_NUM);
     hris_header('Surat peringatan', 'employee', 'discipline.php', 'Karyawan', '<a class="btn primary" href="discipline.php?p=new">+ Peringatan baru</a>'); ?>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach (['active' => ['Masih berlaku', 0], 'expired' => ['Sudah berakhir', 1], 'all' => ['Semua', 2]] as $k => $v): ?>
       <a class="counter<?= $state === $k ? ' on' : '' ?>" href="discipline.php?s=<?= $k ?>"><b><?= (int)$cnt[$v[1]] ?></b><span><?= $v[0] ?></span></a><?php endforeach; ?>
   </div>

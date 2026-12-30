@@ -43,7 +43,7 @@ hris_header('Simulasi pajak', 'payroll', 'taxsim.php', 'Penggajian'); ?>
     <?php else: $m = $r['months'][$month]; ?>
       <div class="card">
         <h2><?= $monthNames[$month] ?></h2>
-        <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="counters">
           <div class="counter"><b><?= h($fmt($m['net'])) ?></b><span>Take-home pay</span></div>
           <div class="counter"><b><?= h($fmt($m['tax'])) ?></b><span>PPh 21 bulan ini<?= $month === 12 && $m['tax'] < 0 ? ' (kelebihan)' : '' ?></span></div>
           <div class="counter"><b><?= h($fmt($r['bruto'])) ?></b><span>Penghasilan bruto</span></div>

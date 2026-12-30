@@ -405,7 +405,7 @@ if ($p === 'run'):
     <a href="hr.php?<?= h(http_build_query(['m' => 'report', 'tab' => 'kartushift', 'from' => $from, 'to' => $to])) ?>#scan-kurang">Isi di Kartu Shift</a></div><?php endif; ?>
   <?php if ($saved['n']): ?><div class="notice"><div><b><?= $saved['pub'] ? 'Sudah diterbitkan' : 'Draf tersimpan' ?></b>Periode ini disimpan <?= h(date('d-m-Y H:i', strtotime($saved['at']))) ?>. Menyimpan lagi menghitung ulang dari data kehadiran terbaru dan menimpa slip.</div></div><?php endif; ?>
   <?php if ($missing > 0): ?><div class="notice"><div><b><?= $missing ?> karyawan aktif belum punya data gaji</b>Isi di <a href="payroll.php?p=setup">Data gaji karyawan</a>; mereka tidak ikut dihitung.</div></div><?php endif; ?>
-  <div class="counters" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+  <div class="counters">
     <div class="counter"><b><?= count($rows) ?></b><span>Karyawan</span></div>
     <div class="counter"><b><?= rupiah($tot['earn']) ?></b><span>Total pendapatan</span></div>
     <div class="counter"><b><?= rupiah($tot['pph']) ?></b><span>PPh 21 dibayar perusahaan</span></div>
@@ -477,7 +477,7 @@ elseif ($p === 'reimburse'):
     <label class="field"><span>Tempat / SPBU</span><input type="text" name="vendor" maxlength="120" placeholder="mis. Pertamina 44.501.23" style="width:190px"></label>
     <label class="field" style="flex:1 1 220px"><span>Keterangan</span><input type="text" name="keterangan" maxlength="255" placeholder="mis. Bensin 17 trip × 15 km × Rp500"></label>
     <button class="btn primary">Tambah klaim (langsung disetujui)</button></form>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach ([CLAIM_PENDING => 'Menunggu persetujuan', CLAIM_APPROVED => 'Disetujui', CLAIM_REJECTED => 'Ditolak'] as $k => $label): $c = isset($cnt[$k]) ? $cnt[$k] : ['n' => 0, 't' => 0]; ?>
       <a class="counter<?= $state === $k ? ' on' : '' ?>" href="payroll.php?p=reimburse&s=<?= $k ?>"><b><?= (int)$c['n'] ?></b><span><?= $label ?> · <?= rupiah($c['t']) ?></span></a>
     <?php endforeach; ?>
@@ -601,7 +601,7 @@ elseif ($p === 'loans'):
     $sel = get('id') !== '' ? q('SELECT l.*, p.pegawai_nama FROM web_loan l JOIN pegawai p ON p.pegawai_id = l.pegawai_id WHERE l.id = ?', [(int)get('id')])->fetch() : null;
     $out = q("SELECT COUNT(*) n, COALESCE(SUM(l.jumlah - (SELECT COALESCE(SUM(jumlah), 0) FROM web_loan_pay x WHERE x.loan_id = l.id)), 0) t FROM web_loan l WHERE status = 'active'")->fetch();
     hris_header('Kasbon', 'payroll', 'payroll.php?p=loans', 'Penggajian'); ?>
-  <div class="counters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="counters">
     <?php foreach (['open' => 'Menunggu & berjalan', 'paid' => 'Lunas', 'rejected' => 'Ditolak'] as $k => $label): ?><a class="counter<?= $state === $k ? ' on' : '' ?>" href="payroll.php?p=loans&s=<?= $k ?>"><b><?= $k === 'open' ? rupiah($out['t']) : '' ?></b><span><?= $label ?><?= $k === 'open' ? ' · sisa ' . (int)$out['n'] . ' kasbon' : '' ?></span></a><?php endforeach; ?>
   </div>
   <div class="tablecard"><div class="tablescroll"><table>
@@ -650,7 +650,7 @@ elseif ($p === 'thr'):
             . '</form>'); ?>
   <p class="muted" style="margin:0 0 12px">Hari raya <?= h(fmt_date($thr['holiday'])) ?> · dibayar <?= h(fmt_date($thr['pay_date'])) ?> (paling lambat 7 hari sebelum hari raya) ·
     <span class="pill <?= $lock ? 'ok' : 'grey' ?>"><?= $lock ? 'Diterbitkan' : 'Draf' ?></span></p>
-  <div class="counters" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="counter"><b><?= count($slips) ?></b><span>Karyawan</span></div>
+  <div class="counters"><div class="counter"><b><?= count($slips) ?></b><span>Karyawan</span></div>
     <div class="counter"><b><?= rupiah($tot['a']) ?></b><span>Total THR</span></div><div class="counter"><b><?= rupiah($tot['t']) ?></b><span>PPh 21</span></div><div class="counter"><b><?= rupiah($tot['n']) ?></b><span>Dibayarkan</span></div></div>
   <form method="post"><?= $csrf ?><input type="hidden" name="action" value="thr_recalc"><input type="hidden" name="id" value="<?= (int)$thr['id'] ?>">
   <div class="tablecard"><div class="tablescroll"><table>

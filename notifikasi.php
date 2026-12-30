@@ -22,7 +22,7 @@ $only = isset($levels[get('l')]) ? get('l') : '';
 $shown = $only ? array_values(array_filter($items, function ($n) use ($only) { return $n['level'] === $only; })) : $items;
 
 hris_header('Notifikasi', 'company', 'notifikasi.php', 'Perusahaan'); ?>
-  <div class="counters" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="counters">
     <a class="counter<?= $only === '' ? ' on' : '' ?>" href="notifikasi.php"><b><?= count($items) ?></b><span>Semua</span></a>
     <?php foreach ($levels as $k => $l): ?><a class="counter<?= $only === $k ? ' on' : '' ?>" href="notifikasi.php?l=<?= $k ?>"><b><?= $count[$k] ?></b><span><?= h($l) ?></span></a><?php endforeach; ?>
   </div>

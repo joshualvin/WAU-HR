@@ -82,7 +82,7 @@ if ($p === 'list'):
     $all = employees(false);
     hris_header('Mutasi karyawan', 'employee', 'transfer.php', 'Karyawan',
         '<a class="btn" href="transfer.php?' . h(http_build_query(array_filter($f) + ['csv' => 1])) . '">Ekspor CSV</a> <a class="btn primary" href="transfer.php?p=new">+ Buat mutasi</a>'); ?>
-  <div class="counters" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+  <div class="counters">
     <a class="counter<?= $f['status'] === '' ? ' on' : '' ?>" href="transfer.php"><b><?= (int)array_sum($counts) ?></b><span>Semua</span></a>
     <?php foreach (transfer_statuses() as $k => $s): ?><a class="counter<?= $f['status'] === $k ? ' on' : '' ?>" href="transfer.php?status=<?= $k ?>"><b><?= (int)(isset($counts[$k]) ? $counts[$k] : 0) ?></b><span><?= h($s[0]) ?></span></a><?php endforeach; ?>
   </div>
