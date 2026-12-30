@@ -33,6 +33,7 @@ function ensure_payroll_tables()
     // daily wage for harian lepas (added later)
     if (!q("SHOW COLUMNS FROM web_pay_emp LIKE 'upah_harian'")->fetch()) db()->exec('ALTER TABLE web_pay_emp ADD upah_harian BIGINT NOT NULL DEFAULT 0');
     if (!q("SHOW COLUMNS FROM web_pay_emp LIKE 'base_tk'")->fetch()) db()->exec('ALTER TABLE web_pay_emp ADD base_tk BIGINT NOT NULL DEFAULT 0, ADD base_kes BIGINT NOT NULL DEFAULT 0');   // fixed BPJS wage bases; 0 = gaji pokok + tunjangan
+    if (!q("SHOW COLUMNS FROM web_pay_emp LIKE 'dl_rate'")->fetch()) db()->exec('ALTER TABLE web_pay_emp ADD dl_rate BIGINT NOT NULL DEFAULT 0');   // Uang DL per day of this employee, every day the same; 0 = the general rates
     ensure_employment_tables();
     ensure_dl_tables();
     // Jan-Nov totals brought in from before the app was used (or kept elsewhere): feed the December annual PPh 21
@@ -72,15 +73,15 @@ function payroll_defaults()
         'late_per_minute' => 0,                                           // company rule, rupiah per late minute
         'absent_deduct' => 1,                                             // 1 = deduct pro-rata for absent days without leave
         'ot_requires_approval' => 0,                                      // 1 = pay overtime only up to approved requests
-        'attend_bonus_office' => 200000,                                  // incentive for a month with 0 absent days; 0 = off
-        'attend_bonus_gudang' => 100000,                                  // same for gudang staff (department or office name contains "gudang")
+        'attend_bonus_monthly' => 200000,                                 // monthly salary: incentive for a period without a day away (absent, sick, leave); 0 = off
+        'attend_bonus_one' => 100000,                                     // monthly salary: the same with 1 day away
+        'attend_bonus_daily' => 100000,                                   // paid per day worked: incentive without a day away
         'dl_weekday' => 125000,                                           // Uang DL per dinas luar day (marked on Input Cepat)
         'dl_saturday' => 75000,                                           // Uang DL for a Saturday
         'trip_driver' => 10000,                                           // gudang: incentive per day driving as driver
         'trip_alone' => 5000,                                             // gudang: per trip delivered with only 1 kernet (kirim sendiri)
-        'npwp_surcharge' => 20,                                           // % added to PPh 21 for an employee without NPWP; 0 = off
-        'ot_net_gudang' => 1,                                             // gudang: lembur = overtime minutes - early leave - lateness over the tolerance, flat 1.5x (their sheet)
-        'late_tolerance' => 10,                                           // minutes of lateness per day present that are not netted against lembur
+        'npwp_surcharge' => 0,                                            // % added to PPh 21 for an employee without NPWP; 0 = off (the NIK counts as NPWP)
+        'ot_net' => 1,                                                    // 1 = company rule: (lembur - telat) x 1.5 x gaji pokok / 173; 0 = PP 35/2021: 1.5x / 2x on gaji pokok + tunjangan tetap, lateness not taken off
         'fuel_per_km' => 500,                                             // bensin kantor-gudang, Rp per km
         'umr' => 0,                                                       // regional minimum wage (UMP/UMK), Rp per month; 0 = no check
         'daily_month_days' => 25,                                         // harian lepas: monthly wage = daily wage x 25 (6-day week) or 21 (5-day), PP 35/2021 art. 32
@@ -156,17 +157,17 @@ function pasal17($pkp)
     return floor($tax);
 }
 
-/** Attendance incentive: 0 absent days and at least one day present earns the head-office or the gudang amount. */
-function attendance_incentive($absent, $present, $isGudang, $s)
+/** Attendance incentive by working days away (absent, sick or leave): monthly salary full / 1 day away / none, paid per day only without a day away. */
+function attendance_incentive($away, $present, $perDay, $s)
 {
-    if ($absent > 0 || $present < 1) return 0;
-    return (int)($isGudang ? $s['attend_bonus_gudang'] : $s['attend_bonus_office']);
+    if ($present < 1 || $away > ($perDay ? 0 : 1)) return 0;
+    return (int)$s[$perDay ? 'attend_bonus_daily' : ($away ? 'attend_bonus_one' : 'attend_bonus_monthly')];
 }
 
-/** Gudang lembur minutes: weekday overtime less early leave and the lateness beyond the tolerance per day present (can be negative). */
-function gudang_net_minutes($otMin, $earlyMin, $lateMin, $daysPresent, $tolerance)
+/** Paid per day worked: harian lepas, and other staff with a daily wage and no monthly basic pay. */
+function paid_per_day($pay, $lepas)
 {
-    return $otMin - $earlyMin - max(0, $lateMin - $tolerance * $daysPresent);
+    return $lepas || (!empty($pay['upah_harian']) && empty($pay['gaji_pokok']));
 }
 
 /** BPJS amounts for one employee: company and employee parts, rounded to rupiah. */
@@ -302,15 +303,14 @@ function calculate_payroll($from, $to)
     foreach (daily_attendance($from, $to) as $r) $days[$r['pegawai_id']][] = $r;
     $staff = q('SELECT pegawai_id, pegawai_pin, pegawai_nama, pegawai_status, tgl_mulai_kerja, tgl_resign, pembagian2_id, pembagian3_id FROM pegawai
                 WHERE (pegawai_status = 1 OR tgl_resign >= ?) AND (tgl_mulai_kerja IS NULL OR tgl_mulai_kerja <= ?) ORDER BY pegawai_nama', [$from, $to])->fetchAll();
-    $gudang = [];   // department / office ids whose name says gudang
-    foreach (['pembagian2', 'pembagian3'] as $t) foreach (lookup($t) as $lid => $lname) if (stripos($lname, 'gudang') !== false) $gudang[$t][$lid] = 1;
     $dlDays = dl_days($from, $to);
     try { $profNpwp = q("SELECT pegawai_id, npwp FROM web_emp_profile WHERE npwp <> ''")->fetchAll(PDO::FETCH_KEY_PAIR); } catch (Exception $e) { $profNpwp = []; }   // NPWP kept on the employee profile counts too
     $out = [];
     foreach ($staff as $e) {
         $id = $e['pegawai_id'];
-        // harian lepas are paid per day present (daily wage), everyone else a monthly salary
-        $daily = isset($status[$id]) && $status[$id]['status'] === 'harian';
+        // paid per day worked (daily wage) or a monthly salary; only harian lepas ($lepas) also have the daily PPh 21, no incentive and no Uang DL
+        $lepas = isset($status[$id]) && $status[$id]['status'] === 'harian';
+        $daily = !empty($pays[$id]) && paid_per_day($pays[$id], $lepas);
         if (empty($pays[$id]) || ($daily ? $pays[$id]['upah_harian'] : $pays[$id]['gaji_pokok'] + $pays[$id]['tunjangan']) <= 0) continue;
         $resign = $e['tgl_resign'] && $e['tgl_resign'] !== '0000-00-00' ? substr($e['tgl_resign'], 0, 10) : null;
         if ($resign && $resign < $from) continue;                                   // left before this period
@@ -328,16 +328,16 @@ function calculate_payroll($from, $to)
         $fixedComp = 0;
         foreach ($myComps as $cid => $amt) if (isset($defs[$cid]) && $defs[$cid]['kind'] === 'earning' && $defs[$cid]['fixed'] && $defs[$cid]['per'] === 'month') $fixedComp += $amt;
         $wage = $daily ? $p['upah_harian'] * $s['daily_month_days'] + $fixedComp : $p['gaji_pokok'] + $p['tunjangan'] + $fixedComp;
-        $hourly = $wage / $s['ot_divisor'];
+        $hourly = ($s['ot_net'] ? ($daily ? $p['upah_harian'] * $s['daily_month_days'] : $p['gaji_pokok']) : $wage) / $s['ot_divisor'];
         $noScan = [];
-        $c = ['workdays' => 0, 'present' => 0, 'absent' => 0, 'late_min' => 0, 'early_min' => 0, 'ot_min' => 0, 'ot_rest_min' => 0, 'ot_pay' => 0, 'ot_rest_pay' => 0];
-        $isGudang = isset($gudang['pembagian2'][$e['pembagian2_id']]) || isset($gudang['pembagian3'][$e['pembagian3_id']]);
+        $c = ['workdays' => 0, 'present' => 0, 'paid_days' => 0, 'absent' => 0, 'away' => 0, 'late_min' => 0, 'early_min' => 0, 'ot_min' => 0, 'ot_rest_min' => 0, 'ot_pay' => 0, 'ot_rest_pay' => 0];
         foreach ($myDays as $r) {
             if (($start && $r['date'] < $start) || ($end && $r['date'] > $end)) continue;   // not employed that day
             if ($scan = missing_scan($r, date('Y-m-d'))) $noScan[] = fmt_date($r['date']) . " ($scan)";
             if (!$r['off']) $c['workdays']++;
-            if ($r['first'] || $r['last']) $c['present']++;
+            if ($r['first'] || $r['last']) { $c['present']++; if (!$r['off']) $c['paid_days']++; }   // work on a day off is lembur only, not a day of the daily wage
             if ($r['status'] === 'absent') $c['absent']++;
+            if (!$r['off'] && in_array($r['status'], ['absent', 'leave'], true) && !in_array($r['date'], isset($dlDays[$id]) ? $dlDays[$id] : [], true)) $c['away']++;
             $c['late_min'] += $r['late'];
             $c['early_min'] += $r['early'];
             $rest = $r['off'] && $r['minutes'];                // worked on a day off / holiday
@@ -350,13 +350,13 @@ function calculate_payroll($from, $to)
                 if ($rest) $c['ot_rest_pay'] += overtime_pay($otMin, $hourly, true);
             }
         }
-        // gudang rule: weekday lembur minutes less early leave and lateness beyond the tolerance, paid flat 1.5x; can come out negative
-        if ($isGudang && $s['ot_net_gudang']) {   // daily workers too: days worked x wage, less lateness, plus lembur
-            $c['ot_net_min'] = gudang_net_minutes($c['ot_min'], $c['early_min'], $c['late_min'], $c['present'], $s['late_tolerance']);
+        // company rule: the "Lembur - telat" minutes of Rekap Periode, paid flat 1.5x; can come out negative
+        if ($s['ot_net']) {
+            $c['ot_net_min'] = $c['ot_min'] - $c['late_min'];
             $c['ot_pay'] = $c['ot_rest_pay'] + (int)round($c['ot_net_min'] / 60 * 1.5 * $hourly);
         }
         $earn = $daily
-            ? ['Upah harian (' . $c['present'] . ' hari × ' . rupiah($p['upah_harian']) . ')' => (int)($p['upah_harian'] * $c['present'])]
+            ? ['Upah harian (' . $c['paid_days'] . ' hari × ' . rupiah($p['upah_harian']) . ')' => (int)($p['upah_harian'] * $c['paid_days'])] + ($lepas ? [] : ['Tunjangan tetap' => (int)$p['tunjangan']])
             : ['Gaji pokok' . $tag => (int)round($p['gaji_pokok'] * $factor), 'Tunjangan tetap' . $tag => (int)round($p['tunjangan'] * $factor)];
         $earn['Uang makan / transport (' . $c['present'] . ' hari)'] = (int)($p['uang_harian'] * $c['present']);
         $compDeduct = [];
@@ -369,13 +369,12 @@ function calculate_payroll($from, $to)
         }
         if (isset($bonuses[$id]) && $bonuses[$id]['ot_manual'] !== null) $c['ot_pay'] = (int)$bonuses[$id]['ot_manual'];   // typed on the Bonus page instead of the scan calculation
         $earn['Lembur'] = $c['ot_pay'];
-        if (!$daily && !empty($dlDays[$id])) { list($dlAmt, $dlWk, $dlSat) = dl_pay($dlDays[$id], $s); $earn["Uang DL ($dlWk hari" . ($dlSat ? " + $dlSat Sabtu" : '') . ')'] = $dlAmt; }
+        if (!$lepas && !empty($dlDays[$id])) { list($dlAmt, $dlWk, $dlSat) = dl_pay($dlDays[$id], $s, !empty($p['dl_rate']) ? $p['dl_rate'] : 0); $earn["Uang DL ($dlWk hari" . ($dlSat ? " + $dlSat Sabtu" : '') . ')'] = $dlAmt; }
         if (isset($bonuses[$id]) && ($bonuses[$id]['trip_driver'] || $bonuses[$id]['trip_alone'])) {
             $bt = $bonuses[$id];
             $earn['Insentif antar (' . ($bt['trip_driver'] ? $bt['trip_driver'] . ' hari driver' : '') . ($bt['trip_driver'] && $bt['trip_alone'] ? ' + ' : '') . ($bt['trip_alone'] ? $bt['trip_alone'] . ' trip sendiri' : '') . ')'] = (int)round($bt['trip_driver'] * $s['trip_driver'] + $bt['trip_alone'] * $s['trip_alone']);
         }
-        $isGudang = isset($gudang['pembagian2'][$e['pembagian2_id']]) || isset($gudang['pembagian3'][$e['pembagian3_id']]);
-        if (!$daily) $earn['Insentif kehadiran (0 hari tidak hadir)'] = attendance_incentive($c['absent'], $c['present'], $isGudang, $s);
+        if (!$lepas) $earn['Insentif kehadiran (' . $c['away'] . ' hari tidak hadir)'] = attendance_incentive($c['away'], $c['present'], $daily, $s);
         if (isset($bonuses[$id])) {
             $bn = $bonuses[$id];
             $pct = $bn['target'] > 0 ? round($bn['sales'] / $bn['target'] * 100, 1) : 0;
@@ -386,7 +385,7 @@ function calculate_payroll($from, $to)
         if (!$daily && $s['absent_deduct'] && $c['absent'] && $all) $deduct['Potongan tidak hadir (' . $c['absent'] . ' hari)'] = (int)round($wage / $all * $c['absent']);
         if ($s['late_per_minute'] && $c['late_min']) $deduct['Potongan terlambat (' . $c['late_min'] . ' menit)'] = (int)round($s['late_per_minute'] * $c['late_min']);
         // BPJS on the wage: a daily worker's is what was earned in the period
-        $b = $daily ? bpjs(['gaji_pokok' => $p['upah_harian'] * $c['present'], 'tunjangan' => $fixedComp] + $p, $s) : bpjs(['tunjangan' => $p['tunjangan'] + $fixedComp] + $p, $s);
+        $b = $daily ? bpjs(['gaji_pokok' => $p['upah_harian'] * $c['paid_days'], 'tunjangan' => ($lepas ? 0 : $p['tunjangan']) + $fixedComp] + $p, $s) : bpjs(['tunjangan' => $p['tunjangan'] + $fixedComp] + $p, $s);
         $earnTotal = array_sum($earn) - array_sum($deduct);
         // approved reimbursements: paid with the salary but not income, so outside the PPh 21 gross
         $myClaims = isset($claims[$id]) ? $claims[$id] : [];
@@ -395,7 +394,7 @@ function calculate_payroll($from, $to)
         // gross for PPh 21 includes the company-paid JKK, JKM and BPJS Kesehatan (PP 58/2023)
         $bruto = $earnTotal + $b['jkk'] + $b['jkm'] + $b['kes_co'];
         $iuranEmp = $b['jht_emp'] + $b['jp_emp'];
-        list($tax, $taxNote) = $daily ? pph21_daily($bruto, $c['present']) : pph21($p, $bruto, $iuranEmp, $to, $id, null, ($p['npwp'] === '' && !isset($profNpwp[$id])) ? $s['npwp_surcharge'] : 0);
+        list($tax, $taxNote) = $lepas ? pph21_daily($bruto, $c['present']) : pph21($p, $bruto, $iuranEmp, $to, $id, null, ($p['npwp'] === '' && !isset($profNpwp[$id])) ? $s['npwp_surcharge'] : 0);
         // December: over-withheld tax is paid back with the salary (not income, so after the PPh 21 gross)
         $refund = 0;
         if ($tax < 0) { $refund = -$tax; $tax = 0; $taxNote .= ' → kelebihan dikembalikan ' . rupiah($refund); $earn['Pengembalian kelebihan PPh 21'] = $refund; }
@@ -419,7 +418,7 @@ function calculate_payroll($from, $to)
             'company' => ['BPJS Kesehatan (4%)' => $b['kes_co'], 'BPJS JHT (3,7%)' => $b['jht_co'], 'BPJS JP (2%)' => $b['jp_co'], 'BPJS JKK' => $b['jkk'], 'BPJS JKM' => $b['jkm']],
             'bruto' => $bruto, 'iuran_pensiun' => $iuranEmp, 'pph21' => $tax, 'pph21_note' => $taxNote,
             'pph21_refund' => $refund,
-            'netto' => $earnTotal + $reimb + $refund - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $tax - $compTotal - $loanTotal, 'prorate' => $factor < 1 ? [$mine, $all] : null, 'pay_type' => $daily ? 'daily' : 'monthly',
+            'netto' => $earnTotal + $reimb + $refund - $b['kes_emp'] - $b['jht_emp'] - $b['jp_emp'] - $tax - $compTotal - $loanTotal, 'prorate' => $factor < 1 ? [$mine, $all] : null, 'pay_type' => $lepas ? 'daily' : 'monthly',
             'reimburse_ids' => array_map('intval', array_column($myClaims, 'id')),
             'loans' => $myLoans, 'kasbon' => $loanTotal, 'missing_scans' => $noScan,
         ];

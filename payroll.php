@@ -308,9 +308,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 save_pay_history((int)$id, $eff, $num('gaji_pokok'), $num('tunjangan'), $num('uang_harian'), post('note'), $num('upah_harian'));
             }
             $ptkp = isset($v['ptkp']) && in_array($v['ptkp'], ptkp_options(), true) ? $v['ptkp'] : 'TK/0';
-            q('REPLACE INTO web_pay_emp (pegawai_id, gaji_pokok, tunjangan, uang_harian, upah_harian, ptkp, npwp, bpjs_kes, bpjs_tk, bpjs_jp, base_tk, base_kes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            q('REPLACE INTO web_pay_emp (pegawai_id, gaji_pokok, tunjangan, uang_harian, upah_harian, ptkp, npwp, bpjs_kes, bpjs_tk, bpjs_jp, base_tk, base_kes, dl_rate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [(int)$id, $num('gaji_pokok'), $num('tunjangan'), $num('uang_harian'), $num('upah_harian'), $ptkp, substr(trim(isset($v['npwp']) ? $v['npwp'] : ''), 0, 30),
-                 empty($v['bpjs_kes']) ? 0 : 1, empty($v['bpjs_tk']) ? 0 : 1, empty($v['bpjs_jp']) ? 0 : 1, $num('base_tk'), $num('base_kes')]);
+                 empty($v['bpjs_kes']) ? 0 : 1, empty($v['bpjs_tk']) ? 0 : 1, empty($v['bpjs_jp']) ? 0 : 1, $num('base_tk'), $num('base_kes'), $num('dl_rate')]);
             $n++;
         }
         audit('payroll_setup', "$n karyawan, berlaku $eff");
@@ -828,7 +828,7 @@ h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:
       <label class="field"><span>Karyawan</span><select name="pegawai_id" required onchange="var o=this.selectedOptions[0];this.form.start.value=o.dataset.start||'';this.form.upah.value=o.dataset.upah||'';this.form.leave_days.value=o.dataset.leave||0">
         <option value="">Pilih…</option>
         <?php foreach ($people as $e): $id = (int)$e['pegawai_id']; $pd = isset($pays[$id]) ? $pays[$id] : null;
-            $u = !$pd ? 0 : (isset($status[$id]) && $status[$id]['status'] === 'harian' ? $pd['upah_harian'] * $dm : $pd['gaji_pokok'] + $pd['tunjangan']);
+            $u = !$pd ? 0 : (paid_per_day($pd, isset($status[$id]) && $status[$id]['status'] === 'harian') ? $pd['upah_harian'] * $dm + (isset($status[$id]) && $status[$id]['status'] === 'harian' ? 0 : $pd['tunjangan']) : $pd['gaji_pokok'] + $pd['tunjangan']);
             foreach (isset($comps[$id]) ? $comps[$id] : [] as $cid => $amt) if (isset($defs[$cid]) && $defs[$cid]['kind'] === 'earning' && $defs[$cid]['fixed'] && $defs[$cid]['per'] === 'month') $u += $amt;
             list($quota, $taken) = leave_balance($id); ?>
           <option value="<?= $id ?>" data-start="<?= h(substr((string)$e['tgl_mulai_kerja'], 0, 10)) ?>" data-upah="<?= $u ? h(number_format($u, 0, ',', '.')) : '' ?>" data-leave="<?= $quota === null ? 0 : max(0, $quota - $taken) ?>"><?= h($e['pegawai_nama']) ?> (<?= h($e['pegawai_pin']) ?>)</option>
@@ -858,19 +858,19 @@ elseif ($p === 'setup'):
     <label>Catatan <input type="text" name="note" placeholder="mis. Kenaikan UMK 2027" style="width:220px"></label>
     <span class="muted">Periode gaji sebelum tanggal ini tetap memakai gaji lama. Tunjangan lain: <a href="payroll.php?p=components">Komponen gaji</a>.</span></div>
   <div class="tablecard"><div class="tablescroll"><table>
-    <thead><tr><th>Nama karyawan</th><th>Gaji pokok / bulan</th><th>Tunjangan tetap / bulan</th><th>Upah harian<br><small class="muted">harian lepas</small></th><th>Uang makan + transport / hari hadir</th><th>PTKP</th><th>NPWP / NIK</th><th>BPJS Kes</th><th>BPJS TK</th><th>JP</th><th title="Kosong = gaji pokok + tunjangan tetap">Dasar upah BPJS TK (Rp)</th><th title="Kosong = gaji pokok + tunjangan tetap">Dasar upah BPJS Kes (Rp)</th></tr></thead><tbody>
-    <?php foreach (employees(true) as $e): $id = (int)$e['pegawai_id']; $v = isset($pays[$id]) ? $pays[$id] : ['gaji_pokok' => '', 'tunjangan' => '', 'uang_harian' => '', 'upah_harian' => '', 'ptkp' => 'TK/0', 'npwp' => '', 'bpjs_kes' => 1, 'base_tk' => 0, 'base_kes' => 0, 'bpjs_tk' => 1, 'bpjs_jp' => 1];
+    <thead><tr><th>Nama karyawan</th><th>Gaji pokok / bulan</th><th>Tunjangan tetap / bulan</th><th title="Untuk harian lepas, atau karyawan lain yang dibayar per hari masuk: kosongkan gaji pokoknya">Upah harian<br><small class="muted">dibayar per hari masuk</small></th><th>Uang makan + transport / hari hadir</th><th>PTKP</th><th>NPWP / NIK</th><th>BPJS Kes</th><th>BPJS TK</th><th>JP</th><th title="Kosong = gaji pokok + tunjangan tetap">Dasar upah BPJS TK (Rp)</th><th title="Kosong = gaji pokok + tunjangan tetap">Dasar upah BPJS Kes (Rp)</th><th title="Kosong = tarif umum di Pengaturan gaji">Uang DL / hari (Rp)</th></tr></thead><tbody>
+    <?php foreach (employees(true) as $e): $id = (int)$e['pegawai_id']; $v = isset($pays[$id]) ? $pays[$id] : ['gaji_pokok' => '', 'tunjangan' => '', 'uang_harian' => '', 'upah_harian' => '', 'ptkp' => 'TK/0', 'npwp' => '', 'bpjs_kes' => 1, 'base_tk' => 0, 'base_kes' => 0, 'dl_rate' => 0, 'bpjs_tk' => 1, 'bpjs_jp' => 1];
         $harian = isset($status[$id]) && $status[$id]['status'] === 'harian'; ?>
       <tr><td><b><?= h($e['pegawai_nama']) ?></b> <span class="muted"><?= h($e['pegawai_pin']) ?></span><br><a class="muted" style="font-size:12px" href="payroll.php?p=history&id=<?= $id ?>">riwayat</a><?= !$harian && $umr > 0 && (float)$v['gaji_pokok'] > 0 && (float)$v['gaji_pokok'] + (float)$v['tunjangan'] < $umr ? ' <span class="pill bad" title="Gaji pokok + tunjangan tetap di bawah UMR/UMK ' . h(rupiah($umr)) . '">di bawah UMR</span>' : ''?><?= $harian ? ' <span class="pill grey">harian lepas</span>' : '' ?></td>
-        <?php foreach (['gaji_pokok', 'tunjangan', 'upah_harian', 'uang_harian'] as $k): $off = $harian ? in_array($k, ['gaji_pokok', 'tunjangan'], true) : $k === 'upah_harian'; ?>
+        <?php foreach (['gaji_pokok', 'tunjangan', 'upah_harian', 'uang_harian'] as $k): $off = $harian ? in_array($k, ['gaji_pokok', 'tunjangan'], true) : $k === 'upah_harian' && (float)$v['gaji_pokok'] > 0; ?>
           <td><input type="text" inputmode="numeric" name="e[<?= $id ?>][<?= $k ?>]" value="<?= $v[$k] !== '' && $v[$k] !== null ? h(number_format((float)$v[$k], 0, ',', '.')) : '' ?>" style="width:120px;text-align:right<?= $off ? ';opacity:.45' : '' ?>" placeholder="0"<?= $off ? ' title="Tidak dipakai untuk status kepegawaian ini"' : '' ?>></td><?php endforeach; ?>
         <td><select name="e[<?= $id ?>][ptkp]"><?php foreach (ptkp_options() as $o): ?><option <?= $v['ptkp'] === $o ? 'selected' : '' ?>><?= $o ?></option><?php endforeach; ?></select></td>
         <td><input type="text" name="e[<?= $id ?>][npwp]" value="<?= h($v['npwp']) ?>" style="width:170px"></td>
         <?php foreach (['bpjs_kes', 'bpjs_tk', 'bpjs_jp'] as $k): ?><td style="text-align:center"><input type="checkbox" name="e[<?= $id ?>][<?= $k ?>]" value="1" <?= $v[$k] ? 'checked' : '' ?>></td><?php endforeach; ?>
-        <?php foreach (['base_tk', 'base_kes'] as $k): ?><td><input type="text" inputmode="numeric" name="e[<?= $id ?>][<?= $k ?>]" value="<?= !empty($v[$k]) ? h(number_format($v[$k], 0, ',', '.')) : '' ?>" style="width:110px" placeholder="otomatis"></td><?php endforeach; ?></tr>
+        <?php foreach (['base_tk' => 'otomatis', 'base_kes' => 'otomatis', 'dl_rate' => 'umum'] as $k => $ph): ?><td><input type="text" inputmode="numeric" name="e[<?= $id ?>][<?= $k ?>]" value="<?= !empty($v[$k]) ? h(number_format($v[$k], 0, ',', '.')) : '' ?>" style="width:110px" placeholder="<?= $ph ?>"></td><?php endforeach; ?></tr>
     <?php endforeach; ?>
     </tbody></table></div></div>
-  <div class="formfoot"><span class="muted" style="margin-right:auto">Harian lepas (status kepegawaian) dibayar upah harian × hari hadir, PPh 21 TER harian; yang lain gaji bulanan. Tanpa gaji / upah harian tidak ikut proses gaji. PTKP: TK = tidak kawin, K = kawin, angka = tanggungan.</span><button class="btn primary">Simpan data gaji</button></div>
+  <div class="formfoot"><span class="muted" style="margin-right:auto">Harian lepas (status kepegawaian) dibayar upah harian × hari masuk, PPh 21 TER harian. Karyawan lain gaji bulanan; bila gaji pokok kosong dan upah harian diisi, dibayar per hari masuk dengan PPh 21 bulanan. Tanpa gaji / upah harian tidak ikut proses gaji. PTKP: TK = tidak kawin, K = kawin, angka = tanggungan.</span><button class="btn primary">Simpan data gaji</button></div>
   </form>
 <?php
 // ======================================================================= Pengaturan gaji
@@ -882,15 +882,15 @@ else:
                                    'jp_cap' => 'Batas upah JP (Rp)', 'jkk' => 'JKK (%) — sesuai tingkat risiko', 'jkm' => 'JKM (%)'],
         'Lembur & potongan' => ['ot_divisor' => 'Pembagi upah per jam (173)', 'late_per_minute' => 'Potongan terlambat per menit (Rp, 0 = tidak dipotong)',
                                 'absent_deduct' => 'Potong gaji hari tidak hadir tanpa izin (1 = ya, 0 = tidak)',
-                                'attend_bonus_office' => 'Insentif kehadiran kantor pusat (Rp, bulan tanpa hari tidak hadir; 0 = tidak ada)',
-                                'attend_bonus_gudang' => 'Insentif kehadiran gudang (Rp; nama departemen/kantor memuat "gudang")',
+                                'attend_bonus_monthly' => 'Insentif kehadiran gaji bulanan, tanpa hari tidak masuk (Rp; izin dan sakit juga dihitung tidak masuk; 0 = tidak ada)',
+                                'attend_bonus_one' => 'Insentif kehadiran gaji bulanan, 1 hari tidak masuk (Rp)',
+                                'attend_bonus_daily' => 'Insentif kehadiran upah harian, tanpa hari tidak masuk (Rp)',
                                 'dl_weekday' => 'Uang DL per hari dinas luar (Rp; ditandai di Input Cepat)',
                                 'dl_saturday' => 'Uang DL hari Sabtu (Rp)',
                                 'trip_driver' => 'Gudang: insentif per hari menyetir sebagai driver (Rp)',
                                 'trip_alone' => 'Gudang: insentif per trip kirim sendiri, hanya dengan 1 kernet (Rp)',
                                 'npwp_surcharge' => 'Tambahan PPh 21 untuk karyawan tanpa NPWP (%; 0 = tidak ada)',
-                                'ot_net_gudang' => 'Gudang: lembur dikurangi pulang cepat dan terlambat, tarif 1,5x (1 = ya, 0 = tidak)',
-                                'late_tolerance' => 'Toleransi terlambat per hari hadir untuk perhitungan lembur gudang (menit)',
+                                'ot_net' => 'Cara hitung lembur (1 = aturan perusahaan: (lembur − telat) × 1,5 × gaji pokok / 173; 0 = PP 35/2021: 1,5x lalu 2x, dengan tunjangan tetap)',
                                 'fuel_per_km' => 'Penggantian bensin kantor-gudang (Rp per km)',
                                 'umr' => 'UMR/UMK daerah (Rp / bulan, 0 = tidak dicek): gaji pokok + tunjangan tetap di bawahnya diberi tanda di Data gaji karyawan',
                                 'daily_month_days' => 'Harian lepas: upah sebulan = upah harian × (25 untuk 6 hari kerja, 21 untuk 5 hari)'],

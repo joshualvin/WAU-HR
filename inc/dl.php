@@ -37,9 +37,10 @@ function may_clock($emp, $date)
     return isset(dl_days($date, $date)[(int)$emp['pegawai_id']]);
 }
 
-/** Uang DL for a list of dates: Saturdays at the Saturday rate, every other day at the weekday rate. Returns [amount, weekdays, saturdays]. */
-function dl_pay($dates, $s)
+/** Uang DL for a list of dates: the employee's own rate for every day, or without one ($rate 0) the Saturday and weekday rates. Returns [amount, weekdays, saturdays]. */
+function dl_pay($dates, $s, $rate = 0)
 {
+    if ($rate) return [(int)$rate * count($dates), count($dates), 0];
     $sat = 0;
     foreach ($dates as $d) if (date('N', strtotime($d)) == 6) $sat++;
     $wk = count($dates) - $sat;

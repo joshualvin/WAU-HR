@@ -270,7 +270,8 @@ function calculate_thr($holiday, $payDate, $overrides = [])
     $out = [];
     foreach (q('SELECT pegawai_id, pegawai_pin, pegawai_nama, tgl_mulai_kerja, tgl_masuk_pertama FROM pegawai WHERE pegawai_status = 1 ORDER BY pegawai_nama') as $e) {
         $id = $e['pegawai_id'];
-        $daily = isset($status[$id]) && $status[$id]['status'] === 'harian';
+        $lepas = isset($status[$id]) && $status[$id]['status'] === 'harian';
+        $daily = !empty($pays[$id]) && paid_per_day($pays[$id], $lepas);
         if (empty($pays[$id]) || ($daily ? $pays[$id]['upah_harian'] : $pays[$id]['gaji_pokok'] + $pays[$id]['tunjangan']) <= 0) continue;
         $p = $pays[$id];
         $start = $e['tgl_mulai_kerja'] ?: $e['tgl_masuk_pertama'];
@@ -283,7 +284,7 @@ function calculate_thr($holiday, $payDate, $overrides = [])
                 $sum = 0; foreach (json_decode($sl['detail'], true)['earnings'] as $k => $v) if (strpos($k, 'Upah harian') === 0) $sum += $v;
                 $monthly[] = $sum;
             }
-            $upah = thr_daily_wage($monthly, $p['upah_harian'] * $dm);
+            $upah = thr_daily_wage($monthly, $p['upah_harian'] * $dm) + ($lepas ? 0 : (int)$p['tunjangan']);
         }
         foreach (isset($comps[$id]) ? $comps[$id] : [] as $cid => $amt) if (isset($defs[$cid]) && $defs[$cid]['kind'] === 'earning' && $defs[$cid]['fixed'] && $defs[$cid]['per'] === 'month') $upah += $amt;
         $rule = thr_amount($upah, $months);
@@ -293,11 +294,11 @@ function calculate_thr($holiday, $payDate, $overrides = [])
         $b = bpjs(['gaji_pokok' => $upah, 'tunjangan' => 0] + $p, payroll_settings());
         $baseBruto = $base ? (int)$base['bruto'] : $upah + $b['jkk'] + $b['jkm'] + $b['kes_co'];
         // daily workers: THR added to the month's pay, daily TER over the days of a month
-        $tax = !$amount ? 0 : ($daily ? max(0, pph21_daily($baseBruto + $amount, $dm)[0] - pph21_daily($baseBruto, $dm)[0])
+        $tax = !$amount ? 0 : ($lepas ? max(0, pph21_daily($baseBruto + $amount, $dm)[0] - pph21_daily($baseBruto, $dm)[0])
                                        : max(0, ter_tax($p['ptkp'], $baseBruto + $amount) - ter_tax($p['ptkp'], $baseBruto)));
         $note = !$start ? 'Tanggal mulai kerja kosong' : ($months < 1 ? 'Masa kerja < 1 bulan' : '');
-        if ($daily) $note = ($note ? "$note; " : '') . 'Harian lepas: upah rata-rata ' . ($base ? '12 bulan terakhir' : 'perkiraan upah harian × ' . $dm);
-        if ($amount) $note = ($note ? "$note; " : '') . 'PPh: TER ' . ($daily ? 'harian' : ter_category($p['ptkp'])) . ' atas gaji ' . ($base ? (substr($base['period_to'], 0, 7) === substr($payDate, 0, 7) ? 'bulan ini ' : 'terakhir (perkiraan) ') : 'dari data gaji (perkiraan, belum ada slip) ') . rupiah($baseBruto) . ' + THR';
+        if ($daily) $note = ($note ? "$note; " : '') . 'Upah harian: upah rata-rata ' . ($base ? '12 bulan terakhir' : 'perkiraan upah harian × ' . $dm);
+        if ($amount) $note = ($note ? "$note; " : '') . 'PPh: TER ' . ($lepas ? 'harian' : ter_category($p['ptkp'])) . ' atas gaji ' . ($base ? (substr($base['period_to'], 0, 7) === substr($payDate, 0, 7) ? 'bulan ini ' : 'terakhir (perkiraan) ') : 'dari data gaji (perkiraan, belum ada slip) ') . rupiah($baseBruto) . ' + THR';
         $out[$id] = ['pegawai_id' => $id, 'pin' => $e['pegawai_pin'], 'name' => $e['pegawai_nama'], 'start' => $start, 'months' => $months, 'upah' => $upah,
                      'rule_amount' => $rule, 'amount' => $amount, 'base_bruto' => $baseBruto, 'pph21' => $tax, 'netto' => $amount - $tax, 'note' => $note];
     }
