@@ -265,6 +265,7 @@ form.stack { display: grid; gap: 12px; height: auto; overflow: visible; backgrou
 
 /* phones and small tablets */
 .only-mobile { display: none; }
+@media (max-width: 940px) { .module { display: none; } }   /* the top bar is full here */
 @media (max-width: 860px) {
   .only-mobile { display: grid; }
   .module, .usertext, .brandtext { display: none; }
